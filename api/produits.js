@@ -1,22 +1,8 @@
 // API du catalogue partagé : toutes les fiches sont stockées dans Upstash Redis.
 const SEED = require('./_seed.js');
 
-const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const { redis, pairs, configured, H, T, INIT, LOG } = require('./_redis.js');
 const CODE = process.env.TEAM_CODE;
-const H = 'cs:produits', T = 'cs:corbeille', INIT = 'cs:init', LOG = 'cs:journal';
-
-async function redis(cmds) {
-  const r = await fetch(URL_ + '/pipeline', {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' },
-    body: JSON.stringify(cmds),
-  });
-  if (!r.ok) throw new Error('redis ' + r.status);
-  const out = await r.json();
-  return out.map(x => { if (x.error) throw new Error(x.error); return x.result; });
-}
-const pairs = arr => { const o = []; for (let i = 0; i < (arr || []).length; i += 2) { try { o.push(JSON.parse(arr[i + 1])); } catch (e) {} } return o; };
 
 async function lire() {
   let [items, corbeille] = await redis([['HGETALL', H], ['HGETALL', T]]);
@@ -35,7 +21,7 @@ async function lire() {
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  if (!URL_ || !TOKEN || !CODE) return res.status(500).json({ ok: false, error: 'config', detail: 'Base de données ou TEAM_CODE manquant dans Vercel.' });
+  if (!configured || !CODE) return res.status(500).json({ ok: false, error: 'config', detail: 'Base de données ou TEAM_CODE manquant dans Vercel.' });
   if ((req.headers['x-team-code'] || '') !== CODE) return res.status(401).json({ ok: false, error: 'code' });
   try {
     if (req.method === 'GET') return res.json({ ok: true, ...(await lire()) });

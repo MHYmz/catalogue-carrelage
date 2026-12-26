@@ -108,6 +108,11 @@ aside.panel.on{transform:none}
 .tbl div:nth-child(even){font-weight:600}
 .colors{display:flex;flex-wrap:wrap;gap:6px}
 .colors span{border:1px solid var(--fg);padding:5px 10px;font-size:13px;font-weight:600}
+.wtxt{margin:0 0 12px;font-size:14px}
+.wres{margin-top:12px;padding:12px 14px;background:var(--soft);font-size:13px;line-height:1.6}
+.wres .redtxt{color:var(--bad)}
+.wsite a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.btn:disabled{opacity:.45;cursor:not-allowed}
 .note{border-left:3px solid var(--warn);padding:10px 14px;background:var(--soft);font-size:14px}
 .note.bad{border-color:var(--bad)}
 .toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1.5px solid var(--fg);padding:14px 16px;cursor:pointer;background:var(--bg);width:100%;text-align:left}
@@ -240,6 +245,15 @@ aside.panel.on{transform:none}
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const toNum=s=>{const r=String(s??"").replace(/\s/g,"").replace(",",".");if(r==="")return null;const v=Number(r);return isFinite(v)?v:NaN};
   const inNum=v=>n(v)?String(v).replace(".",","):"";
+  // Même calcul que le site : m² TTC arrondi au centime, boîte TTC arrondie, boîte HT = TTC / 1,2.
+  const norm=s=>String(s??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"");
+  const r2=x=>Math.round((x+Number.EPSILON)*100)/100;
+  function prixSite(p){
+    if(!n(p.prixM2HT))return {};
+    const m2TTC=r2(p.prixM2HT*(1+TVA)); if(!n(p.m2))return {m2TTC};
+    const boiteTTC=r2(m2TTC*p.m2); return {m2TTC,boiteTTC,boiteHT:+(boiteTTC/(1+TVA)).toFixed(4)};
+  }
+  const ht4=v=>n(v)?v.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:4}):"—";
 
   // Stockage local
   // Mise à jour des données déjà enregistrées : ajoute les nouveaux prix et fiches
@@ -427,7 +441,7 @@ aside.panel.on{transform:none}
     empty.hidden=true;
     grid.innerHTML=list.map((p,i)=>{
       const s=status(p);
-      const boite=n(p.prixM2HT)&&n(p.m2)?p.prixM2HT*p.m2*(1+TVA):null;
+      const boite=prixSite(p).boiteTTC??null;
       return `<button class="card" data-id="${esc(p.id)}" style="--i:${Math.min(i,20)}">
         <span class="eyebrow"><span class="brand">${esc(p.marque)}</span>${pill(s)}</span>
         <span class="serie">${esc(p.serie||"Sans nom")}</span>
@@ -460,12 +474,12 @@ aside.panel.on{transform:none}
   function readView(p){
     const s=status(p);
     const prix=n(p.prixM2HT)?p.prixM2HT:null;
-    const boiteHT=prix!=null&&n(p.m2)?prix*p.m2:null;
+    const boiteHT=prixSite(p).boiteHT??null;
     return `
       <section class="sec woo">
         <h3>À saisir dans WooCommerce</h3>
         <div class="wrow"><div class="k">Poids<small>Champ « Poids (kg) » de la variation</small></div><div class="v">${num(p.kg,2)}</div><button class="copy" data-copy="${inNum(p.kg)}" ${n(p.kg)?"":"disabled"}>Copier</button></div>
-        <div class="wrow"><div class="k">Prix de la boîte HT<small>Champ « Tarif standard (€) »</small></div><div class="v" id="wPrix">${boiteHT!=null?num(boiteHT,2):"—"}</div><button class="copy" id="cPrix" data-copy="${boiteHT!=null?boiteHT.toFixed(2).replace(".",","):""}" ${boiteHT!=null?"":"disabled"}>Copier</button></div>
+        <div class="wrow"><div class="k">Prix de la boîte HT<small>Champ « Tarif standard (€) »</small></div><div class="v" id="wPrix">${ht4(boiteHT)}</div><button class="copy" id="cPrix" data-copy="${boiteHT!=null?String(boiteHT).replace(".",","):""}" ${boiteHT!=null?"":"disabled"}>Copier</button></div>
         <div class="wrow"><div class="k">Surface par boîte<small>Champ « Surface par boîte (m²) »</small></div><div class="v">${num(p.m2,2)}</div><button class="copy" data-copy="${inNum(p.m2)}" ${n(p.m2)?"":"disabled"}>Copier</button></div>
       </section>
       <section class="sec">
@@ -483,6 +497,7 @@ aside.panel.on{transform:none}
           <span class="sw" aria-hidden="true"></span>
         </button>
       </section>
+      ${wooView(p)}
       ${p.majPar?`<div class="who">Dernière modification : ${esc(p.majPar)}, le ${fdate(p.majLe)}</div>`:""}
       ${p.note?`<div class="note ${s.k==="miss"?"bad":""}">${esc(p.note)}</div>`:""}
       <section class="sec">
@@ -502,6 +517,42 @@ aside.panel.on{transform:none}
       </section>
       ${p.source?`<section class="sec src"><h3>Source</h3><a href="${esc(p.source)}" target="_blank" rel="noopener">Fiche du fabricant ↗</a></section>`:""}
       <div class="actions"><button class="btn" id="doEdit">Modifier la fiche</button><button class="btn ghost" id="doDup">Dupliquer</button></div>`;
+  }
+
+  // ---------- Publication WooCommerce ----------
+  const SITE="https://carrelageselection.fr";
+  const serieDe=p=>state.items.filter(x=>norm(x.marque)===norm(p.marque)&&norm(x.serie)===norm(p.serie));
+  let woo={id:null,busy:false,msg:""};
+  function wooView(p){
+    if(!SHARED) return "";
+    const fiches=serieDe(p), manque=fiches.filter(f=>!n(f.prixM2HT)||!n(f.m2)||!n(f.kg));
+    const msg=woo.id===p.id?woo.msg:"";
+    return `<section class="sec wsite">
+        <h3>Site internet</h3>
+        <p class="wtxt">${p.wooId?`Met à jour le produit <strong>${esc(p.serie)}</strong> : prix, poids et surface de ses ${fiches.length} format${fiches.length>1?"s":""}.`:`Crée le produit <strong>${esc(p.serie)}</strong> en brouillon avec ses ${fiches.length} format${fiches.length>1?"s":""}. Il reste à ajouter les photos et la description.`}</p>
+        ${manque.length?`<div class="note bad">À compléter avant publication : ${manque.map(f=>esc(f.format||"fiche sans format")).join(", ")}.</div>`:""}
+        <div class="actions">
+          <button class="btn" id="doWoo" ${manque.length||woo.busy?"disabled":""}>${woo.busy&&woo.id===p.id?"Envoi en cours…":p.wooId?"Mettre à jour sur le site":"Créer sur le site"}</button>
+          ${p.wooId?`<a class="btn ghost" href="${SITE}/wp-admin/post.php?post=${encodeURIComponent(p.wooId)}&action=edit" target="_blank" rel="noopener">Ouvrir dans WooCommerce ↗</a>`:""}
+        </div>
+        ${msg?`<div class="wres" role="status">${msg}</div>`:""}
+      </section>`;
+  }
+  async function publierWoo(p){
+    if(woo.busy) return;
+    woo={id:p.id,busy:true,msg:""}; renderPanel();
+    try{
+      if(Object.keys(pending).length) await flush();
+      const r=await fetch("/api/woocommerce",{method:"POST",headers:{"x-team-code":code(),"Content-Type":"application/json"},body:JSON.stringify({id:p.id,par:nom()})});
+      let d; try{d=await r.json()}catch(_){d={ok:false,detail:"Réponse illisible du serveur (délai dépassé ?). Réessayez."}}
+      if(!d.ok) throw new Error(d.detail||d.error||"Erreur");
+      const li=[`<strong>${d.cree?"Produit créé en brouillon":"Produit mis à jour"}</strong> : ${d.crees} variation${d.crees>1?"s":""} ajoutée${d.crees>1?"s":""}, ${d.majs} mise${d.majs>1?"s":""} à jour.`,
+        ...d.variations.map(v=>`${esc(v.format)}${v.finition?" "+esc(v.finition):""} : ${eur(v.boiteTTC)} TTC la boîte (${eur(v.m2TTC)} / m²)`),
+        ...d.erreurs.map(e=>`<span class="redtxt">Erreur : ${esc(e)}</span>`), ...d.avertir.map(esc)];
+      woo.msg=li.join("<br>"); say(d.cree?"Produit créé sur le site":"Produit mis à jour sur le site");
+      await pull(true);
+    }catch(e){ woo.msg=`<span class="redtxt">${esc(e.message)}</span>` }
+    woo.busy=false; renderPanel();
   }
 
   const FIELDS=[
@@ -524,15 +575,14 @@ aside.panel.on{transform:none}
   }
 
   function updateCalc(p){
-    const prix=n(p.prixM2HT)?p.prixM2HT:null;
-    const has=prix!=null&&n(p.m2);
+    const {m2TTC,boiteTTC,boiteHT}=prixSite(p);
     const c=$("#calc"); if(!c) return;
-    c.innerHTML=`<div><dt>m² TTC</dt><dd>${prix!=null?eur(prix*(1+TVA)):"—"}</dd></div>
-      <div><dt>Boîte TTC (client)</dt><dd>${has?eur(prix*p.m2*(1+TVA)):"—"}</dd></div>
-      <div><dt>Boîte HT</dt><dd>${has?eur(prix*p.m2):"—"}</dd></div>
+    c.innerHTML=`<div><dt>m² TTC</dt><dd>${eur(m2TTC)}</dd></div>
+      <div><dt>Boîte TTC (client)</dt><dd>${eur(boiteTTC)}</dd></div>
+      <div><dt>Boîte HT</dt><dd>${n(boiteHT)?ht4(boiteHT)+" €":"—"}</dd></div>
       <div><dt>Boîtes par tonne</dt><dd>${n(p.kg)&&p.kg>0?Math.floor(1000/p.kg)+" boîtes":"—"}</dd></div>`;
     const w=$("#wPrix"),cp=$("#cPrix");
-    if(w&&cp){w.textContent=has?num(prix*p.m2,2):"—";cp.dataset.copy=has?(prix*p.m2).toFixed(2).replace(".",","):"";cp.disabled=!has}
+    if(w&&cp){w.textContent=ht4(boiteHT);cp.dataset.copy=n(boiteHT)?String(boiteHT).replace(".",","):"";cp.disabled=!n(boiteHT)}
   }
 
   // Événements
@@ -565,6 +615,7 @@ aside.panel.on{transform:none}
     }
     const p=cur(); if(!p) return;
     if(t.closest("#live")){p.enLigne=!p.enLigne;persist(p.enLigne?"Marqué en ligne":"Retiré de la liste en ligne");track(p);render();return}
+    if(t.closest("#doWoo")){publierWoo(p);return}
     if(t.closest("#doEdit")){state.edit=true;state.confirmDel=false;renderPanel();setTimeout(()=>$("#e-serie")&&$("#e-serie").focus(),30);return}
     if(t.closest("#doDup")){const id="p-"+Date.now().toString(36);const copy=JSON.parse(JSON.stringify(p));copy.id=id;copy.enLigne=false;copy.ordre=state.items.length+1;copy.format=(p.format||"")+" (copie)";state.items.push(copy);persist("Fiche dupliquée");track(copy);render();openPanel(id,true);return}
     if(t.closest("#cancelEdit")){if(!p.serie&&!p.marque&&!n(p.kg)){state.items=state.items.filter(x=>x.id!==p.id);persist();trackDel(p.id);closePanel();render();return}state.edit=false;renderPanel();return}

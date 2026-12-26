@@ -110,6 +110,8 @@ aside.panel.on{transform:none}
 .colors span{border:1px solid var(--fg);padding:5px 10px;font-size:13px;font-weight:600}
 .wtxt{margin:0 0 12px;font-size:14px}
 .wres{margin-top:12px;padding:12px 14px;background:var(--soft);font-size:13px;line-height:1.6}
+.fsite{grid-column:1/-1;margin:10px 0 0;padding-top:14px;border-top:1.5px solid var(--fg);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.cats{display:flex;gap:18px;flex-wrap:wrap}.cats label{display:flex;align-items:center;gap:6px;font-weight:500;font-size:14px}.cats input{width:auto}
 .wres .redtxt{color:var(--bad)}
 .wsite a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .btn:disabled{opacity:.45;cursor:not-allowed}
@@ -197,6 +199,7 @@ aside.panel.on{transform:none}
       </div>
       <div class="tools">
         <button class="btn" id="add">+ Ajouter un produit</button>
+        <button class="btn ghost" id="linkAll" title="Relie les fiches aux produits déjà présents sur le site, sans rien créer">Relier au site</button>
         <button class="btn ghost" id="export" title="Télécharger une copie de sauvegarde">Sauvegarder</button>
         <button class="btn ghost" id="importBtn" title="Recharger une sauvegarde">Importer</button>
         <input type="file" id="importFile" accept="application/json,.json" hidden>
@@ -526,30 +529,54 @@ aside.panel.on{transform:none}
   function wooView(p){
     if(!SHARED) return "";
     const fiches=serieDe(p), manque=fiches.filter(f=>!n(f.prixM2HT)||!n(f.m2)||!n(f.kg));
-    const msg=woo.id===p.id?woo.msg:"";
+    const wooId=(fiches.find(f=>f.wooId)||{}).wooId, enLigne=fiches.some(f=>f.enLigne);
+    const sansCat=!fiches.some(f=>(f.categories||[]).length);
+    const msg=woo.id===p.id?woo.msg:"", busy=woo.busy&&woo.id===p.id;
+    let txt,btn;
+    if(wooId){txt=`Relié au produit WooCommerce n° ${esc(wooId)}. Met à jour prix, poids, surface, variations et infos de la série.`;btn=`<button class="btn" id="doWoo" ${manque.length||woo.busy?"disabled":""}>${busy?"Envoi en cours…":"Mettre à jour sur le site"}</button>`}
+    else if(enLigne){txt=`Marqué en ligne mais pas encore relié au site. Le logiciel cherche le produit existant par son nom et le relie, <strong>sans rien créer</strong>.`;btn=`<button class="btn" id="doLink" ${woo.busy?"disabled":""}>${busy?"Recherche…":"Relier au produit du site"}</button>`}
+    else{txt=`Crée le produit <strong>${esc(p.serie)}</strong> en brouillon avec ses ${fiches.length} format${fiches.length>1?"s":""}. S'il existe déjà sur le site (même nom), il est repris au lieu d'être recréé.`;btn=`<button class="btn" id="doWoo" ${manque.length||woo.busy?"disabled":""}>${busy?"Envoi en cours…":"Créer sur le site"}</button>`}
     return `<section class="sec wsite">
         <h3>Site internet</h3>
-        <p class="wtxt">${p.wooId?`Met à jour le produit <strong>${esc(p.serie)}</strong> : prix, poids et surface de ses ${fiches.length} format${fiches.length>1?"s":""}.`:`Crée le produit <strong>${esc(p.serie)}</strong> en brouillon avec ses ${fiches.length} format${fiches.length>1?"s":""}. Il reste à ajouter les photos et la description.`}</p>
+        <p class="wtxt">${txt}</p>
         ${manque.length?`<div class="note bad">À compléter avant publication : ${manque.map(f=>esc(f.format||"fiche sans format")).join(", ")}.</div>`:""}
-        <div class="actions">
-          <button class="btn" id="doWoo" ${manque.length||woo.busy?"disabled":""}>${woo.busy&&woo.id===p.id?"Envoi en cours…":p.wooId?"Mettre à jour sur le site":"Créer sur le site"}</button>
-          ${p.wooId?`<a class="btn ghost" href="${SITE}/wp-admin/post.php?post=${encodeURIComponent(p.wooId)}&action=edit" target="_blank" rel="noopener">Ouvrir dans WooCommerce ↗</a>`:""}
+        ${!wooId&&!enLigne&&sansCat?`<div class="note">Catégories non cochées : elles seront déduites de l'« Usage ». Pour les choisir, « Modifier la fiche ».</div>`:""}
+        <div class="actions">${btn}
+          ${wooId?`<a class="btn ghost" href="${SITE}/wp-admin/post.php?post=${encodeURIComponent(wooId)}&action=edit" target="_blank" rel="noopener">Ouvrir dans WooCommerce ↗</a>`:""}
         </div>
         ${msg?`<div class="wres" role="status">${msg}</div>`:""}
       </section>`;
+  }
+  async function appelWoo(body){
+    if(Object.keys(pending).length) await flush();
+    const r=await fetch("/api/woocommerce",{method:"POST",headers:{"x-team-code":code(),"Content-Type":"application/json"},body:JSON.stringify({...body,par:nom()})});
+    let d; try{d=await r.json()}catch(_){d={ok:false,detail:"Réponse illisible du serveur (délai dépassé ?). Réessayez."}}
+    if(!d.ok) throw new Error(d.detail||d.error||"Erreur");
+    return d;
+  }
+  async function relierWoo(p){
+    if(woo.busy) return;
+    woo={id:p?p.id:null,busy:true,msg:""}; if(p)renderPanel(); else say("Recherche des produits du site…");
+    try{
+      const d=await appelWoo({action:"relier",id:p?p.id:null});
+      const li=[`<strong>${d.lies.length} série${d.lies.length>1?"s":""} reliée${d.lies.length>1?"s":""}</strong>`+(d.lies.length?" : "+d.lies.map(esc).join(", "):"")+"."];
+      if(d.doublons.length) li.push(`<span class="redtxt">Doublons sur le site (même nom) : ${d.doublons.map(esc).join(", ")}. Mettez les produits en trop à la corbeille, puis relancez.</span>`);
+      if(d.absents.length&&p) li.push(`<span class="redtxt">Aucun produit « ${esc(p.serie)} » trouvé sur le site.</span>`);
+      woo.msg=li.join("<br>"); await pull(true);
+      if(!p) say(`${d.lies.length} série${d.lies.length>1?"s":""} reliée${d.lies.length>1?"s":""}${d.doublons.length?` · ${d.doublons.length} doublon${d.doublons.length>1?"s":""} à régler`:""}`);
+    }catch(e){ woo.msg=`<span class="redtxt">${esc(e.message)}</span>`; if(!p) say(e.message) }
+    woo.busy=false; if(p)renderPanel();
   }
   async function publierWoo(p){
     if(woo.busy) return;
     woo={id:p.id,busy:true,msg:""}; renderPanel();
     try{
-      if(Object.keys(pending).length) await flush();
-      const r=await fetch("/api/woocommerce",{method:"POST",headers:{"x-team-code":code(),"Content-Type":"application/json"},body:JSON.stringify({id:p.id,par:nom()})});
-      let d; try{d=await r.json()}catch(_){d={ok:false,detail:"Réponse illisible du serveur (délai dépassé ?). Réessayez."}}
-      if(!d.ok) throw new Error(d.detail||d.error||"Erreur");
-      const li=[`<strong>${d.cree?"Produit créé en brouillon":"Produit mis à jour"}</strong> : ${d.crees} variation${d.crees>1?"s":""} ajoutée${d.crees>1?"s":""}, ${d.majs} mise${d.majs>1?"s":""} à jour.`,
+      const d=await appelWoo({id:p.id});
+      const titre=d.cree?"Produit créé en brouillon":d.reprise?"Produit existant repris en produit variable":"Produit mis à jour";
+      const li=[`<strong>${titre}</strong> : ${d.crees} variation${d.crees>1?"s":""} ajoutée${d.crees>1?"s":""}, ${d.majs} mise${d.majs>1?"s":""} à jour.`,
         ...d.variations.map(v=>`${esc(v.format)}${v.finition?" "+esc(v.finition):""} : ${eur(v.boiteTTC)} TTC la boîte (${eur(v.m2TTC)} / m²)`),
         ...d.erreurs.map(e=>`<span class="redtxt">Erreur : ${esc(e)}</span>`), ...d.avertir.map(esc)];
-      woo.msg=li.join("<br>"); say(d.cree?"Produit créé sur le site":"Produit mis à jour sur le site");
+      woo.msg=li.join("<br>"); say(titre);
       await pull(true);
     }catch(e){ woo.msg=`<span class="redtxt">${esc(e.message)}</span>` }
     woo.busy=false; renderPanel();
@@ -562,12 +589,30 @@ aside.panel.on{transform:none}
     ["finition","Finition","text"],["usage","Usage","text"],["glissance","Antidérapant","text"],
     ["note","Remarque","area"],["source","Lien de la fiche fabricant","text"]
   ];
+  // Champs WooCommerce. Ceux de la série sont partagés par toutes ses fiches.
+  const CATS=[["sol","Sols"],["mur","Mur"],["ext","Extérieur"]];
+  const permalienAuto=p=>[p.serie,p.marque].filter(Boolean).join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  function siteFields(p){
+    const cats=p.categories||[];
+    return `<h3 class="wide fsite">Sur le site · cette fiche (variation)</h3>
+      <div class="field"><label for="e-formatSite">Format affiché</label><input id="e-formatSite" value="${esc(p.formatSite||"")}" placeholder="Auto : ${esc(fmtAuto(p.format))}"></div>
+      <div class="field"><label for="e-finitionSite">Finition de la variation</label><input id="e-finitionSite" value="${esc(p.finitionSite||"")}" placeholder="Auto : ${esc(finAuto(p.finition)||"aucune")}"></div>
+      <h3 class="wide fsite">Sur le site · toute la série ${esc(p.serie||"")}</h3>
+      <div class="field wide"><label>Catégories</label><div class="cats">${CATS.map(([k,l])=>`<label><input type="checkbox" name="cat" value="${k}" ${cats.includes(k)?"checked":""}> ${l}</label>`).join("")}</div></div>
+      <div class="field wide"><label for="e-permalien">Permalien</label><input id="e-permalien" value="${esc(p.permalien||"")}" placeholder="${esc(permalienAuto(p))}"></div>
+      <div class="field wide"><label for="e-descCourte">Description courte</label><textarea id="e-descCourte" rows="3">${esc(p.descCourte||"")}</textarea></div>
+      <div class="field wide"><label for="e-description">Description (HTML, sur une ligne)</label><textarea id="e-description" rows="5">${esc(p.description||"")}</textarea></div>`;
+  }
+  // Mêmes règles que le serveur, pour l'aperçu.
+  function fmtAuto(f){const d=[...String(f||"").matchAll(/(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)/gi)];return d.length===1?`${d[0][1].replace(".",",")}x${d[0][2].replace(".",",")} cm`:String(f||"").split("(")[0].trim()}
+  function finAuto(f){const s=String(f||"");const r=[[/pulido|poli/i,"Poli"],[/natural|\bmat\b/i,"Mat"],[/anti-?slip|antid/i,"Antidérapant"],[/satin/i,"Satiné"]].map(([re,v])=>[s.search(re),v]).filter(([i])=>i>=0).sort((a,b)=>a[0]-b[0])[0];if(r)return r[1];const m=s.split(/[,;(]/)[0].trim();return /rectifi|bord|naturel/i.test(m)?"":m}
   function editView(p){
     return `<form id="editForm" class="form" novalidate>
       ${FIELDS.map(([k,l,t,ph])=>{
         const v=k==="coloris"?(p.coloris||[]).join(", "):t==="num"?inNum(p[k]):(p[k]??"");
         const wide=t==="area"||["coloris","note","source","serie","marque"].includes(k)?" wide":"";
         return `<div class="field${wide}"><label for="e-${k}">${l}</label>${t==="area"?`<textarea id="e-${k}" rows="3">${esc(v)}</textarea>`:`<input id="e-${k}" ${t==="num"?'inputmode="decimal"':""} value="${esc(v)}" placeholder="${esc(ph||"")}">`}</div>`}).join("")}
+      ${siteFields(p)}
       <div class="err wide" id="err" role="alert"></div>
       <div class="actions wide"><button class="btn" type="submit">Enregistrer</button><button class="btn ghost" type="button" id="cancelEdit">Annuler</button></div>
       <div class="danger wide">${state.confirmDel?`<span>Supprimer définitivement cette fiche ?</span><button class="btn red" type="button" id="delYes">Oui, supprimer</button><button class="btn ghost" type="button" id="delNo">Non</button>`:`<button class="btn ghost redtxt" type="button" id="del">Supprimer la fiche</button>`}</div>
@@ -603,6 +648,7 @@ aside.panel.on{transform:none}
     persist(); track(state.items[state.items.length-1]); state.status="all"; render(); openPanel(id,true);
   });
 
+  $("#linkAll").addEventListener("click",()=>relierWoo(null));
   const pb=$("#pBody");
   pb.addEventListener("click",async e=>{
     const t=e.target;
@@ -616,6 +662,7 @@ aside.panel.on{transform:none}
     const p=cur(); if(!p) return;
     if(t.closest("#live")){p.enLigne=!p.enLigne;persist(p.enLigne?"Marqué en ligne":"Retiré de la liste en ligne");track(p);render();return}
     if(t.closest("#doWoo")){publierWoo(p);return}
+    if(t.closest("#doLink")){relierWoo(p);return}
     if(t.closest("#doEdit")){state.edit=true;state.confirmDel=false;renderPanel();setTimeout(()=>$("#e-serie")&&$("#e-serie").focus(),30);return}
     if(t.closest("#doDup")){const id="p-"+Date.now().toString(36);const copy=JSON.parse(JSON.stringify(p));copy.id=id;copy.enLigne=false;copy.ordre=state.items.length+1;copy.format=(p.format||"")+" (copie)";state.items.push(copy);persist("Fiche dupliquée");track(copy);render();openPanel(id,true);return}
     if(t.closest("#cancelEdit")){if(!p.serie&&!p.marque&&!n(p.kg)){state.items=state.items.filter(x=>x.id!==p.id);persist();trackDel(p.id);closePanel();render();return}state.edit=false;renderPanel();return}
@@ -634,7 +681,12 @@ aside.panel.on{transform:none}
       else next[k]=v||(k==="note"?null:"");
     }
     if(!next.serie){$("#err").textContent="Donnez au moins un nom de série.";$("#e-serie").focus();return}
-    Object.assign(p,next); state.edit=false; persist("Fiche enregistrée"); track(p); render();
+    next.formatSite=$("#e-formatSite").value.trim(); next.finitionSite=$("#e-finitionSite").value.trim();
+    const serie={categories:[...pb.querySelectorAll('input[name="cat"]:checked')].map(x=>x.value),permalien:$("#e-permalien").value.trim(),descCourte:$("#e-descCourte").value.trim(),description:$("#e-description").value.trim()};
+    const avant=serieDe(p); Object.assign(p,next);
+    // Les infos de la série sont recopiées sur toutes ses fiches (avant et après un éventuel renommage).
+    new Set([...avant,...serieDe(p)]).forEach(f=>{Object.assign(f,serie);if(f!==p)track(f)});
+    state.edit=false; persist("Fiche enregistrée"); track(p); render();
   });
   let saveT;
   pb.addEventListener("input",e=>{

@@ -108,13 +108,46 @@ async function marque(nom, avertir) {
   }
 }
 
+const rang = p => (/^CS-/.test(p.sku || '') ? 4 : 0) + (p.status === 'publish' ? 2 : 0) + (p.type === 'variable' ? 1 : 0);
+const meilleur = list => list.slice().sort((a, b) => rang(b) - rang(a))[0] || null;
+async function memeNom(nom) {
+  const list = await wc('GET', 'products', null, { search: nom, per_page: 100 });
+  return list.filter(p => p.status !== 'trash' && norm(p.name) === norm(nom));
+}
+
+// Relie les fiches aux produits déjà présents sur le site (par nom), sans rien créer ni modifier.
+async function relier(all, pivot) {
+  const series = new Map();
+  for (const f of all) {
+    if (pivot && !(norm(f.marque) === norm(pivot.marque) && norm(f.serie) === norm(pivot.serie))) continue;
+    if (!f.serie) continue;
+    const k = norm(f.marque) + '|' + norm(f.serie);
+    if (!series.has(k)) series.set(k, []);
+    series.get(k).push(f);
+  }
+  const produits = (await tout('products', { status: 'any' })).filter(p => p.status !== 'trash');
+  const lies = [], doublons = [], absents = [], maj = [];
+  for (const fiches of series.values()) {
+    const nom = fiches[0].serie;
+    const memes = produits.filter(p => norm(p.name) === norm(nom));
+    if (memes.length > 1) doublons.push(`${nom} (${memes.length})`);
+    const p = memes.find(x => fiches.some(f => f.wooId === x.id)) || meilleur(memes);
+    if (!p) { absents.push(nom); continue; }
+    lies.push(nom);
+    for (const f of fiches) { Object.assign(f, { wooId: p.id, enLigne: p.status === 'publish' }); maj.push(f); }
+  }
+  return { lies, doublons, absents, maj };
+}
+
 async function trouverProduit(fiches, sku, permalien) {
   const id = fiches.map(f => f.wooId).find(Boolean);
-  if (id) { try { return await wc('GET', `products/${id}`); } catch (e) { if (e.status !== 404) throw e; } }
-  const parSku = await wc('GET', 'products', null, { sku });
+  const vivant = p => p && p.status !== 'trash';
+  if (id) { try { const p = await wc('GET', `products/${id}`); if (vivant(p)) return p; } catch (e) { if (e.status !== 404) throw e; } }
+  const parSku = (await wc('GET', 'products', null, { sku })).filter(vivant);
   if (parSku[0]) return parSku[0];
-  const parSlug = await wc('GET', 'products', null, { slug: permalien, status: 'any' });
-  return parSlug[0] || null;
+  const parSlug = (await wc('GET', 'products', null, { slug: permalien })).filter(vivant);
+  if (parSlug[0]) return parSlug[0];
+  return meilleur(await memeNom(fiches[0].serie));
 }
 
 // ---------- Publication d'une série ----------
@@ -122,18 +155,24 @@ async function publier(fiches, { publierEnLigne }) {
   const avertir = [];
   const ref = fiches[0];
   const sku = 'CS-' + slug(`${ref.serie}-${ref.marque}`).toUpperCase();
-  const permalien = slug(`${ref.serie} ${ref.marque}`);
+  const serieInfo = k => (fiches.find(f => f[k] && (!Array.isArray(f[k]) || f[k].length)) || {})[k];
+  const permalienSaisi = serieInfo('permalien') ? slug(serieInfo('permalien')) : '';
+  const permalien = permalienSaisi || slug(`${ref.serie} ${ref.marque}`);
+  const textes = {};
+  if (serieInfo('descCourte')) textes.short_description = serieInfo('descCourte');
+  if (serieInfo('description')) textes.description = serieInfo('description');
 
   const attrs = await wc('GET', 'products/attributes');
   const [aCouleur, aFormat, aFinition] = await Promise.all(['Couleur', 'Format', 'Finition'].map(n => attribut(attrs, n)));
 
   // Variations voulues
-  const fins = [...new Set(fiches.map(f => finitionLabel(f.finition)).filter(Boolean))];
+  const finDe = f => f.finitionSite || finitionLabel(f.finition);
+  const fins = [...new Set(fiches.map(finDe).filter(Boolean))];
   const finVar = fins.length > 1;
   const lignes = [];
   for (const f of fiches) {
-    const format = await terme(aFormat, formatLabel(f.format));
-    const finition = finVar ? await terme(aFinition, finitionLabel(f.finition)) : null;
+    const format = await terme(aFormat, f.formatSite || formatLabel(f.format));
+    const finition = finVar ? await terme(aFinition, finDe(f)) : null;
     lignes.push({ f, format, finition, cle: norm(format) + '|' + norm(finition), ...prix(f) });
   }
   const cols = [];
@@ -150,17 +189,21 @@ async function publier(fiches, { publierEnLigne }) {
 
   // Produit : création ou mise à jour (sans toucher au nom, aux textes ni aux photos d'un produit existant)
   let produit = await trouverProduit(fiches, sku, permalien);
+  if (!produit && fiches.some(f => f.enLigne)) throw Object.assign(new Error(`« ${ref.serie} » est marqué en ligne mais aucun produit de ce nom n'a été trouvé sur le site. Rien n'a été créé, pour éviter un doublon. Vérifiez le nom du produit sur le site, ou décochez « Produit en ligne ».`), { status: 409 });
   const cree = !produit;
-  if (produit && produit.type !== 'variable') throw Object.assign(new Error(`Le produit « ${produit.name} » existe déjà mais n'est pas un produit variable. Passez-le en « Produit variable » dans WooCommerce, puis relancez.`), { status: 409 });
+  // Ancien brouillon en produit simple (import de départ) : on le reprend en produit variable.
+  const reprise = produit && produit.type !== 'variable';
+  if (reprise && produit.status === 'publish') throw Object.assign(new Error(`Le produit « ${produit.name} » est en ligne en produit simple. Passez-le en « Produit variable » dans WooCommerce, puis relancez.`), { status: 409 });
 
   const cats = await tout('products/categories', { hide_empty: false });
-  const voulues = categoriesVoulues(fiches).map(k => cats.find(c => norm(c.name).startsWith(k) || norm(c.slug).startsWith(k))).filter(Boolean);
+  const catsSaisies = serieInfo('categories');
+  const voulues = (catsSaisies || categoriesVoulues(fiches)).map(k => cats.find(c => norm(c.name).includes(k) || norm(c.slug).includes(k))).filter(Boolean);
   const sansCategorie = p => !p || !p.categories.length || p.categories.every(c => /^(uncategorized|non-classe)$/.test(c.slug));
 
   if (cree) {
     const data = {
       name: ref.serie, slug: permalien, sku, type: 'variable', status: publierEnLigne ? 'publish' : 'draft',
-      attributes: voulus, meta_data: [{ key: '_area_per_box', value: surfaceMin }],
+      attributes: voulus, meta_data: [{ key: '_area_per_box', value: surfaceMin }], ...textes,
     };
     if (voulues.length) data.categories = voulues.map(c => ({ id: c.id }));
     const b = ref.marque && await marque(ref.marque, avertir); if (b) data.brands = b;
@@ -174,13 +217,21 @@ async function publier(fiches, { publierEnLigne }) {
       if (!ex) { if (v.variation && v.id !== aCouleur.id) attributes.push(v); }
       else { ex.options = [...new Set([...ex.options, ...v.options])]; ex.variation = ex.variation || v.variation; }
     }
-    const data = { attributes, meta_data: [{ key: '_area_per_box', value: surfaceMin }] };
+    const data = { attributes, meta_data: [{ key: '_area_per_box', value: surfaceMin }], ...textes };
+    if (catsSaisies && voulues.length) data.categories = voulues.map(c => ({ id: c.id }));
+    if (permalienSaisi && produit.slug !== permalienSaisi) data.slug = permalienSaisi;
+    if (reprise) {
+      Object.assign(data, { type: 'variable', name: ref.serie, slug: permalien, sku, regular_price: '', sale_price: '', tags: [] });
+      data.attributes = voulus;
+      if (voulues.length) data.categories = voulues.map(c => ({ id: c.id }));
+      const b = ref.marque && await marque(ref.marque, avertir); if (b) data.brands = b;
+    }
     if (!produit.sku) data.sku = sku;
     if (sansCategorie(produit) && voulues.length) data.categories = voulues.map(c => ({ id: c.id }));
     if (publierEnLigne && produit.status !== 'publish') data.status = 'publish';
     try { produit = await wc('PUT', `products/${produit.id}`, data); }
     catch (e) {
-      if (!data.sku) throw e;
+      if (!data.sku || reprise) throw e;
       delete data.sku; produit = await wc('PUT', `products/${produit.id}`, data);
     }
   }
@@ -219,11 +270,12 @@ async function publier(fiches, { publierEnLigne }) {
   const enTrop = existantes.filter(v => !lien.some(([, id]) => id === v.id));
   if (enTrop.length) avertir.push(`${enTrop.length} variation${enTrop.length > 1 ? 's' : ''} du site sans fiche dans le logiciel (laissée${enTrop.length > 1 ? 's' : ''} telle${enTrop.length > 1 ? 's' : ''} quelle${enTrop.length > 1 ? 's' : ''}).`);
   if (cree && !voulues.length) avertir.push('Catégorie (sols, mur, extérieur) à choisir à la main.');
-  if (cree) avertir.push('Photos, description et description courte à ajouter dans WooCommerce.');
+  if (cree) avertir.push(textes.description ? 'Photos à ajouter dans WooCommerce.' : 'Photos et description à ajouter dans WooCommerce (ou saisir la description dans le logiciel).');
+  if (reprise && !textes.description) avertir.push('Produit existant repris : sa description n\'a pas été modifiée (aucune description saisie dans le logiciel).');
 
   return {
     produit: { id: produit.id, nom: produit.name, statut: produit.status, lien: produit.permalink, admin: `${SITE}/wp-admin/post.php?post=${produit.id}&action=edit` },
-    cree, crees: create.length, majs: update.length, erreurs, avertir,
+    cree, reprise: !!reprise, crees: create.length, majs: update.length, erreurs, avertir,
     variations: lien.map(([l, id]) => ({ fiche: l.f.id, id, format: l.format, finition: l.finition, boiteHT: l.boiteHT, boiteTTC: l.boiteTTC, m2TTC: l.m2TTC })),
   };
 }
@@ -239,6 +291,14 @@ module.exports = async (req, res) => {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
     const [items] = await redis([['HGETALL', H]]);
     const all = pairs(items);
+    if (body.action === 'relier') {
+      const pivotR = body.id ? all.find(p => p.id === body.id) : null;
+      const r = await relier(all, pivotR);
+      const now = new Date().toISOString();
+      const cmds = r.maj.map(f => ['HSET', H, f.id, JSON.stringify({ ...f, majPar: 'WooCommerce', majLe: now })]);
+      if (cmds.length) await redis(cmds);
+      return res.json({ ok: true, lies: r.lies, doublons: r.doublons, absents: r.absents });
+    }
     const pivot = all.find(p => p.id === body.id);
     if (!pivot) return res.status(404).json({ ok: false, error: 'fiche', detail: 'Fiche introuvable. Attendez la synchronisation puis réessayez.' });
     const fiches = all.filter(p => norm(p.marque) === norm(pivot.marque) && norm(p.serie) === norm(pivot.serie)).sort((a, b) => (a.ordre || 0) - (b.ordre || 0));
@@ -246,7 +306,13 @@ module.exports = async (req, res) => {
     const bloquees = fiches.map(f => [f, incomplet(f)]).filter(([, m]) => m.length);
     if (bloquees.length) return res.status(422).json({ ok: false, error: 'incomplet', detail: 'Fiches à compléter avant publication : ' + bloquees.map(([f, m]) => `${f.format || f.id} (${m.join(', ')})`).join(' ; ') + '.' });
 
-    const out = await publier(fiches, { publierEnLigne: !!body.publier });
+    // Verrou : deux personnes qui cliquent en même temps ne créent pas deux produits.
+    const lock = 'cs:woo-lock:' + norm(pivot.marque) + '|' + norm(pivot.serie);
+    const [pris] = await redis([['SET', lock, body.par || '1', 'NX', 'EX', 120]]);
+    if (pris !== 'OK') return res.status(409).json({ ok: false, error: 'occupe', detail: 'Cette série est déjà en cours d\'envoi (par vous ou un collègue). Patientez une minute, puis rechargez.' });
+    let out;
+    try { out = await publier(fiches, { publierEnLigne: !!body.publier }); }
+    finally { await redis([['DEL', lock]]).catch(() => {}); }
 
     // Le logiciel garde le lien avec WooCommerce et suit le statut du produit.
     const now = new Date().toISOString();

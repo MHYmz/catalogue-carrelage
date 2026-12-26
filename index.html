@@ -64,6 +64,7 @@ main{padding-top:22px}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
 .pill i{width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block}
 .s-ready{color:var(--ok)} .s-price{color:var(--warn)} .s-miss{color:var(--bad)} .s-live{color:var(--fg)}
+.s-draft{color:#6b5bd6} .s-draft i{background:#6b5bd6}
 .s-live i{background:var(--fg);box-shadow:0 0 0 3px var(--soft)}
 .empty{border:1.5px dashed var(--line);padding:48px 24px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:8px;align-items:center}
 .empty strong{color:var(--fg);font-family:var(--display);font-size:20px}
@@ -112,6 +113,7 @@ aside.panel.on{transform:none}
 .wres{margin-top:12px;padding:12px 14px;background:var(--soft);font-size:13px;line-height:1.6}
 .fsite{grid-column:1/-1;margin:10px 0 0;padding-top:14px;border-top:1.5px solid var(--fg);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
 .cats{display:flex;gap:18px;flex-wrap:wrap}.cats label{display:flex;align-items:center;gap:6px;font-weight:500;font-size:14px}.cats input{width:auto}
+.toggle.ro{cursor:default}
 .perso{border:1.5px dashed var(--fg);padding:10px 14px;display:flex;flex-direction:column;gap:12px}.perso summary{cursor:pointer;font-weight:600;font-size:14px}
 .prev{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
 .prevIn{background:var(--bg);width:min(1000px,100%);height:min(900px,100%);display:flex;flex-direction:column}
@@ -417,15 +419,16 @@ aside.panel.on{transform:none}
 
   function status(p){
     if(p.enLigne) return {k:"live",t:"En ligne",c:"s-live"};
+    if(p.wooId) return {k:"draft",t:p.wooStatut==="pending"?"En attente sur le site":p.wooStatut==="private"?"Privé sur le site":"Brouillon sur le site",c:"s-draft"};
     if(!n(p.kg)||!n(p.m2)) return {k:"miss",t:"Infos manquantes",c:"s-miss"};
     if(!n(p.prixM2HT)) return {k:"price",t:"Prix à saisir",c:"s-price"};
     return {k:"ready",t:"Prêt à mettre en ligne",c:"s-ready"};
   }
   const pill=s=>`<span class="pill ${s.c}"><i></i>${s.t}</span>`;
 
-  const FILTERS=[["all","Tous"],["ready","Prêts"],["price","Prix à saisir"],["miss","Infos manquantes"],["live","En ligne"]];
+  const FILTERS=[["all","Tous"],["ready","Prêts"],["price","Prix à saisir"],["miss","Infos manquantes"],["draft","Brouillons"],["live","En ligne"]];
   function renderStats(){
-    const c={all:state.items.length,ready:0,price:0,miss:0,live:0};
+    const c={all:state.items.length,ready:0,price:0,miss:0,draft:0,live:0};
     state.items.forEach(p=>c[status(p).k]++);
     statsEl.innerHTML=FILTERS.map(([k,t])=>`<button class="stat" data-s="${k}" aria-pressed="${state.status===k}"><span>${t}</span><b>${c[k]}</b></button>`).join("");
   }
@@ -499,12 +502,12 @@ aside.panel.on{transform:none}
         </div>
         <dl class="calc" id="calc"></dl>
       </section>
-      <section class="sec">
+      ${p.wooId?`<section class="sec"><div class="toggle ro"><span><strong>Statut sur le site : ${p.enLigne?"publié":esc(status(p).t.replace(" sur le site","").toLowerCase())}</strong><br><span style="font-size:13px;color:var(--muted)">Mis à jour automatiquement depuis WooCommerce</span></span>${pill(status(p))}</div></section>`:`<section class="sec">
         <button class="toggle" id="live" role="switch" aria-checked="${!!p.enLigne}">
           <span><strong>Produit en ligne sur le site</strong><br><span style="font-size:13px;color:var(--muted)">À activer une fois la fiche publiée</span></span>
           <span class="sw" aria-hidden="true"></span>
         </button>
-      </section>
+      </section>`}
       ${wooView(p)}
       ${p.majPar?`<div class="who">Dernière modification : ${esc(p.majPar)}, le ${fdate(p.majLe)}</div>`:""}
       ${p.note?`<div class="note ${s.k==="miss"?"bad":""}">${esc(p.note)}</div>`:""}

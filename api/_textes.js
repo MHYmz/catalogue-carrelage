@@ -2,6 +2,7 @@
 const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = v => Number(v).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 const nb = (v, d = 2) => Number(v).toLocaleString('fr-FR', { maximumFractionDigits: d });
+const m2f = v => Number(v).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 const lisible = f => String(f).replace(/\s*x\s*/i, ' x ');            // « 60x60 cm » → « 60 x 60 cm »
 const sansCm = f => lisible(f).replace(/\s*cm$/, '');
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -69,14 +70,14 @@ function generer(serie, lignes, info) {
     + '<div style="overflow-x: auto;"><table style="width: 100%; border-collapse: collapse; font-size: 15px;">'
     + `<thead><tr style="background: #F5F4F2;">${['Format', 'Prix au m²', 'Par boîte', 'Prix de la boîte'].map(t => `<th style="${S.th}">${t}</th>`).join('')}</tr></thead><tbody>`
     + lignes.map(l => `<tr style="border-bottom: 1px solid #E6E3DE;"><td style="${S.td}"><strong>${h(lisible(l.format))}${l.finition ? ' · ' + h(l.finition) : ''}</strong></td>`
-      + `<td style="${S.td}">${eur(l.m2TTC)}</td><td style="${S.td}">${nb(l.f.m2, 3)} m²</td><td style="${S.td}"><strong>${eur(l.boiteTTC)}</strong></td></tr>`).join('')
+      + `<td style="${S.td}">${eur(l.m2TTC)}</td><td style="${S.td}">${m2f(l.f.m2)} m²</td><td style="${S.td}"><strong>${eur(l.boiteTTC)}</strong></td></tr>`).join('')
     + '</tbody></table></div>'
     + `<p style="${S.muted}">Prix TTC. Vente à la boîte complète. Prévoyez 10 % de plus pour les coupes.</p></div>`);
 
   // En bref
   const usage = cats.includes('sol') && cats.includes('mur') ? 'Sol et mur' : cats.includes('sol') ? 'Sol' : cats.includes('mur') ? 'Mur' : (lignes[0].f.usage || '').split(/[,;]/)[0];
   const lieu = cats.includes('ext') ? 'Intérieur et extérieur' : 'Intérieur';
-  const m2s = uniques(lignes.map(l => nb(l.f.m2, 3)));
+  const m2s = uniques(lignes.map(l => m2f(l.f.m2)));
   const pp = lignes.filter(l => l.f.pieces);
   const pieces = pp.length === 1 ? `${pp[0].f.pieces} pièce${pp[0].f.pieces > 1 ? 's' : ''} par boîte` : pp.map((l, i) => `${l.f.pieces}${i ? '' : ' dalles'} en ${sansCm(l.format)}`).join(', ');
   const glissance = uniques(lignes.map(l => l.f.glissance)).join(' ; ');

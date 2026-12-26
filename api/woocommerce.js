@@ -9,7 +9,7 @@ const KEY = process.env.WC_KEY, SECRET = process.env.WC_SECRET;
 
 // ---------- Règles métier ----------
 const r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
-const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '');
+const norm = s => String(s ?? '').replace(/[×✕✖*]/g, 'x').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '');
 const slug = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const fr = (v, d = 2) => Number(v).toLocaleString('fr-FR', { maximumFractionDigits: d });
 
@@ -214,6 +214,7 @@ async function publier(fiches, { publierEnLigne }) {
     for (const v of voulus) {
       const ex = attributes.find(a => a.id === v.id);
       // Sur un produit existant, on n'ajoute que les attributs nécessaires aux variations (format, finition).
+      if (v.id === aCouleur.id && !reprise) continue; // couleurs d'un produit existant : gérées sur le site
       if (!ex) { if (v.variation && v.id !== aCouleur.id) attributes.push(v); }
       else { ex.options = [...new Set([...ex.options, ...v.options])]; ex.variation = ex.variation || v.variation; }
     }
@@ -268,6 +269,23 @@ async function publier(fiches, { publierEnLigne }) {
   for (const pair of lien) if (pair[1] === null) { const c = (res.create || [])[ic++]; pair[1] = c && !c.error ? c.id : null; }
 
   const enTrop = existantes.filter(v => !lien.some(([, id]) => id === v.id));
+  const gerees = [aFormat.id, ...(finVar ? [aFinition.id] : [])];
+  // Valeur exacte retenue pour chaque valeur normalisée : celle des variations du logiciel, sinon celle déjà présente.
+  const exactes = id => {
+    const m = new Map();
+    for (const v of enTrop) { const o = (v.attributes.find(a => a.id === id) || {}).option; if (o) m.set(norm(o), o); }
+    for (const l of lignes) { const o = id === aFormat.id ? l.format : l.finition; if (o) m.set(norm(o), o); }
+    return m;
+  };
+  let nettoyer = false;
+  const attrsPropres = produit.attributes.map(a => {
+    if (!gerees.includes(a.id) || !a.variation) return a;
+    const m = exactes(a.id), vus = new Set(), options = [];
+    for (const o of a.options) { const k = norm(o); if (m.has(k) && !vus.has(k)) { vus.add(k); options.push(m.get(k)); } }
+    if (options.join('|') !== a.options.join('|')) nettoyer = true;
+    return { ...a, options };
+  });
+  if (nettoyer && !erreurs.length) produit = await wc('PUT', `products/${produit.id}`, { attributes: attrsPropres.map(({ id, name, position, visible, variation, options }) => ({ id, name, position, visible, variation, options })) });
   if (enTrop.length) avertir.push(`${enTrop.length} variation${enTrop.length > 1 ? 's' : ''} du site sans fiche dans le logiciel (laissée${enTrop.length > 1 ? 's' : ''} telle${enTrop.length > 1 ? 's' : ''} quelle${enTrop.length > 1 ? 's' : ''}).`);
   if (cree && !voulues.length) avertir.push('Catégorie (sols, mur, extérieur) à choisir à la main.');
   if (cree) avertir.push(textes.description ? 'Photos à ajouter dans WooCommerce.' : 'Photos et description à ajouter dans WooCommerce (ou saisir la description dans le logiciel).');

@@ -249,7 +249,7 @@ aside.panel.on{transform:none}
   const toNum=s=>{const r=String(s??"").replace(/\s/g,"").replace(",",".");if(r==="")return null;const v=Number(r);return isFinite(v)?v:NaN};
   const inNum=v=>n(v)?String(v).replace(".",","):"";
   // Même calcul que le site : m² TTC arrondi au centime, boîte TTC arrondie, boîte HT = TTC / 1,2.
-  const norm=s=>String(s??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"");
+  const norm=s=>String(s??"").replace(/[×✕✖*]/g,"x").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"");
   const r2=x=>Math.round((x+Number.EPSILON)*100)/100;
   function prixSite(p){
     if(!n(p.prixM2HT))return {};

@@ -44,10 +44,10 @@ module.exports = async (req, res) => {
 
   const now = new Date().toISOString(), cmds = [];
   for (const f of cibles) {
-    const avant = JSON.stringify([f.wooId, f.enLigne]);
-    if (supprime) Object.assign(f, { wooId: null, wooVarId: null, enLigne: false });
-    else Object.assign(f, { wooId: p.id, enLigne: p.status === 'publish' });
-    if (JSON.stringify([f.wooId, f.enLigne]) === avant) continue;
+    const avant = JSON.stringify([f.wooId, f.enLigne, f.wooStatut]);
+    if (supprime) Object.assign(f, { wooId: null, wooVarId: null, wooStatut: null, enLigne: false });
+    else Object.assign(f, { wooId: p.id, wooStatut: p.status, enLigne: p.status === 'publish' });
+    if (JSON.stringify([f.wooId, f.enLigne, f.wooStatut]) === avant) continue;
     Object.assign(f, { majPar: 'WooCommerce (auto)', majLe: now });
     cmds.push(['HSET', H, f.id, JSON.stringify(f)]);
   }

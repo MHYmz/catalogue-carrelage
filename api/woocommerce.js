@@ -135,7 +135,7 @@ async function relier(all, pivot) {
     const p = memes.find(x => fiches.some(f => f.wooId === x.id)) || meilleur(memes);
     if (!p) { absents.push(nom); continue; }
     lies.push(nom);
-    for (const f of fiches) { Object.assign(f, { wooId: p.id, enLigne: p.status === 'publish' }); maj.push(f); }
+    for (const f of fiches) { Object.assign(f, { wooId: p.id, wooStatut: p.status, enLigne: p.status === 'publish' }); maj.push(f); }
   }
   return { lies, doublons, absents, maj };
 }
@@ -378,7 +378,7 @@ module.exports = async (req, res) => {
     for (const v of out.variations) {
       const f = fiches.find(x => x.id === v.fiche);
       if (Object.keys(out.photosIds).length) f.photosIds = out.photosIds;
-      Object.assign(f, { wooId: out.produit.id, wooVarId: v.id || f.wooVarId || null, enLigne: out.produit.statut === 'publish', majPar: 'WooCommerce', majLe: now });
+      Object.assign(f, { wooId: out.produit.id, wooVarId: v.id || f.wooVarId || null, wooStatut: out.produit.statut, enLigne: out.produit.statut === 'publish', majPar: 'WooCommerce', majLe: now });
       cmds.push(['HSET', H, f.id, JSON.stringify(f)]);
     }
     cmds.push(['LPUSH', LOG, JSON.stringify({ t: now, op: 'woocommerce', id: pivot.id, par: body.par || '' })], ['LTRIM', LOG, 0, 1999]);

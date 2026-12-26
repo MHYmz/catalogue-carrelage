@@ -2,6 +2,7 @@
 // Une série (marque + série) = un produit variable ; chaque fiche = une variation (format, finition).
 // Les clés WooCommerce restent dans les variables d'environnement Vercel : WC_URL, WC_KEY, WC_SECRET.
 const { redis, pairs, configured, H, LOG } = require('./_redis.js');
+const { generer } = require('./_textes.js');
 
 const CODE = process.env.TEAM_CODE;
 const SITE = (process.env.WC_URL || '').replace(/\/+$/, '');
@@ -151,30 +152,48 @@ async function trouverProduit(fiches, sku, permalien) {
 }
 
 // ---------- Publication d'une série ----------
+const infoSerie = fiches => k => (fiches.find(f => f[k] && (!Array.isArray(f[k]) || f[k].length)) || {})[k];
+const finDe = f => f.finitionSite || finitionLabel(f.finition);
+function preparer(fiches) {
+  const fins = [...new Set(fiches.map(finDe).filter(Boolean))];
+  const finVar = fins.length > 1;
+  const lignes = fiches.map(f => ({ f, format: f.formatSite || formatLabel(f.format), finition: finVar ? finDe(f) : null, ...prix(f) }));
+  return { fins, finVar, lignes };
+}
+// Textes : un texte saisi tel quel l'emporte ; sinon, texte généré dès qu'un champ de rédaction est rempli.
+function textesDe(fiches, lignes) {
+  const I = infoSerie(fiches), out = {};
+  const redige = ['accroche', 'typeEffet', 'titre', 'intro', 'teintes'].some(k => I(k));
+  const g = redige ? generer(fiches[0].serie, lignes, { accroche: I('accroche'), typeEffet: I('typeEffet'), titre: I('titre'), intro: I('intro'), teintes: I('teintes'), categories: I('categories') || categoriesVoulues(fiches), fins: [...new Set(fiches.map(finDe).filter(Boolean))] }) : {};
+  if (I('descCourte') || g.courte) out.short_description = I('descCourte') || g.courte;
+  if (I('description') || g.description) out.description = I('description') || g.description;
+  return out;
+}
+const photosDe = fiches => String(infoSerie(fiches)('photos') || '').split('\n').map(u => u.trim()).filter(u => /^https:\/\//.test(u));
+
 async function publier(fiches, { publierEnLigne }) {
   const avertir = [];
   const ref = fiches[0];
   const sku = 'CS-' + slug(`${ref.serie}-${ref.marque}`).toUpperCase();
-  const serieInfo = k => (fiches.find(f => f[k] && (!Array.isArray(f[k]) || f[k].length)) || {})[k];
+  const serieInfo = infoSerie(fiches);
   const permalienSaisi = serieInfo('permalien') ? slug(serieInfo('permalien')) : '';
   const permalien = permalienSaisi || slug(`${ref.serie} ${ref.marque}`);
-  const textes = {};
-  if (serieInfo('descCourte')) textes.short_description = serieInfo('descCourte');
-  if (serieInfo('description')) textes.description = serieInfo('description');
 
   const attrs = await wc('GET', 'products/attributes');
   const [aCouleur, aFormat, aFinition] = await Promise.all(['Couleur', 'Format', 'Finition'].map(n => attribut(attrs, n)));
 
   // Variations voulues
-  const finDe = f => f.finitionSite || finitionLabel(f.finition);
-  const fins = [...new Set(fiches.map(finDe).filter(Boolean))];
-  const finVar = fins.length > 1;
+  const prep = preparer(fiches), { fins, finVar } = prep;
   const lignes = [];
-  for (const f of fiches) {
-    const format = await terme(aFormat, f.formatSite || formatLabel(f.format));
-    const finition = finVar ? await terme(aFinition, finDe(f)) : null;
-    lignes.push({ f, format, finition, cle: norm(format) + '|' + norm(finition), ...prix(f) });
+  for (const l of prep.lignes) {
+    const format = await terme(aFormat, l.format);
+    const finition = finVar ? await terme(aFinition, l.finition) : null;
+    lignes.push({ ...l, format, finition, cle: norm(format) + '|' + norm(finition) });
   }
+  const textes = textesDe(fiches, prep.lignes);
+  // Photos : une image déjà importée est réutilisée (pas de doublon dans la médiathèque).
+  const urls = photosDe(fiches), dejaIds = serieInfo('photosIds') || {};
+  if (urls.length) textes.images = urls.map(u => dejaIds[u] ? { id: dejaIds[u] } : { src: u });
   const cols = [];
   for (const c of couleurs(fiches.flatMap(f => f.coloris))) cols.push(await terme(aCouleur, c));
   const finFixe = !finVar && fins[0] ? await terme(aFinition, fins[0]) : null;
@@ -186,6 +205,16 @@ async function publier(fiches, { publierEnLigne }) {
     finFixe && { id: aFinition.id, visible: true, variation: false, options: [finFixe] },
   ].filter(Boolean);
   const surfaceMin = String(Math.min(...fiches.map(f => f.m2)));
+
+  // Une photo refusée (lien mort, site qui bloque) ne bloque pas le reste.
+  const envoyer = async (method, path, data) => {
+    try { return await wc(method, path, data); }
+    catch (e) {
+      if (!data.images || !/image|media|upload/i.test(e.message + ' ' + (e.wc || ''))) throw e;
+      avertir.push(`Photos non importées (${e.message}). Vérifiez les liens.`);
+      const { images, ...reste } = data; return await wc(method, path, reste);
+    }
+  };
 
   // Produit : création ou mise à jour (sans toucher au nom, aux textes ni aux photos d'un produit existant)
   let produit = await trouverProduit(fiches, sku, permalien);
@@ -207,7 +236,7 @@ async function publier(fiches, { publierEnLigne }) {
     };
     if (voulues.length) data.categories = voulues.map(c => ({ id: c.id }));
     const b = ref.marque && await marque(ref.marque, avertir); if (b) data.brands = b;
-    produit = await wc('POST', 'products', data);
+    produit = await envoyer('POST', 'products', data);
   } else {
     // Fusion des attributs : on garde l'existant, on ajoute les valeurs manquantes.
     const attributes = produit.attributes.map(a => ({ id: a.id, name: a.name, position: a.position, visible: a.visible, variation: a.variation, options: a.options }));
@@ -230,10 +259,10 @@ async function publier(fiches, { publierEnLigne }) {
     if (!produit.sku) data.sku = sku;
     if (sansCategorie(produit) && voulues.length) data.categories = voulues.map(c => ({ id: c.id }));
     if (publierEnLigne && produit.status !== 'publish') data.status = 'publish';
-    try { produit = await wc('PUT', `products/${produit.id}`, data); }
+    try { produit = await envoyer('PUT', `products/${produit.id}`, data); }
     catch (e) {
       if (!data.sku || reprise) throw e;
-      delete data.sku; produit = await wc('PUT', `products/${produit.id}`, data);
+      delete data.sku; produit = await envoyer('PUT', `products/${produit.id}`, data);
     }
   }
 
@@ -288,10 +317,15 @@ async function publier(fiches, { publierEnLigne }) {
   if (nettoyer && !erreurs.length) produit = await wc('PUT', `products/${produit.id}`, { attributes: attrsPropres.map(({ id, name, position, visible, variation, options }) => ({ id, name, position, visible, variation, options })) });
   if (enTrop.length) avertir.push(`${enTrop.length} variation${enTrop.length > 1 ? 's' : ''} du site sans fiche dans le logiciel (laissée${enTrop.length > 1 ? 's' : ''} telle${enTrop.length > 1 ? 's' : ''} quelle${enTrop.length > 1 ? 's' : ''}).`);
   if (cree && !voulues.length) avertir.push('Catégorie (sols, mur, extérieur) à choisir à la main.');
-  if (cree) avertir.push(textes.description ? 'Photos à ajouter dans WooCommerce.' : 'Photos et description à ajouter dans WooCommerce (ou saisir la description dans le logiciel).');
-  if (reprise && !textes.description) avertir.push('Produit existant repris : sa description n\'a pas été modifiée (aucune description saisie dans le logiciel).');
+  if (cree && !urls.length) avertir.push('Aucune photo dans le logiciel : à ajouter (champ « Photos » de la fiche).');
+  if (cree && !textes.description) avertir.push('Aucune description : remplissez le titre, l\'intro ou les teintes dans la fiche.');
+  if (!cree && !textes.description) avertir.push('Description du site inchangée (aucun champ de rédaction rempli dans le logiciel).');
+
+  const photosIds = {};
+  if (urls.length && produit.images && produit.images.length === urls.length) urls.forEach((u, i) => { photosIds[u] = produit.images[i].id; });
 
   return {
+    photosIds,
     produit: { id: produit.id, nom: produit.name, statut: produit.status, lien: produit.permalink, admin: `${SITE}/wp-admin/post.php?post=${produit.id}&action=edit` },
     cree, reprise: !!reprise, crees: create.length, majs: update.length, erreurs, avertir,
     variations: lien.map(([l, id]) => ({ fiche: l.f.id, id, format: l.format, finition: l.finition, boiteHT: l.boiteHT, boiteTTC: l.boiteTTC, m2TTC: l.m2TTC })),
@@ -321,6 +355,12 @@ module.exports = async (req, res) => {
     if (!pivot) return res.status(404).json({ ok: false, error: 'fiche', detail: 'Fiche introuvable. Attendez la synchronisation puis réessayez.' });
     const fiches = all.filter(p => norm(p.marque) === norm(pivot.marque) && norm(p.serie) === norm(pivot.serie)).sort((a, b) => (a.ordre || 0) - (b.ordre || 0));
 
+    if (body.action === 'apercu') {
+      const manque = fiches.filter(f => incomplet(f).length);
+      if (manque.length) return res.status(422).json({ ok: false, error: 'incomplet', detail: 'Complétez prix, surface et poids de toutes les fiches de la série pour voir l\'aperçu.' });
+      const I = infoSerie(fiches), { lignes } = preparer(fiches);
+      return res.json({ ok: true, ...generer(pivot.serie, lignes, { accroche: I('accroche'), typeEffet: I('typeEffet'), titre: I('titre'), intro: I('intro'), teintes: I('teintes'), categories: I('categories') || categoriesVoulues(fiches), fins: [...new Set(fiches.map(finDe).filter(Boolean))] }), photos: photosDe(fiches) });
+    }
     const bloquees = fiches.map(f => [f, incomplet(f)]).filter(([, m]) => m.length);
     if (bloquees.length) return res.status(422).json({ ok: false, error: 'incomplet', detail: 'Fiches à compléter avant publication : ' + bloquees.map(([f, m]) => `${f.format || f.id} (${m.join(', ')})`).join(' ; ') + '.' });
 
@@ -337,6 +377,7 @@ module.exports = async (req, res) => {
     const cmds = [];
     for (const v of out.variations) {
       const f = fiches.find(x => x.id === v.fiche);
+      if (Object.keys(out.photosIds).length) f.photosIds = out.photosIds;
       Object.assign(f, { wooId: out.produit.id, wooVarId: v.id || f.wooVarId || null, enLigne: out.produit.statut === 'publish', majPar: 'WooCommerce', majLe: now });
       cmds.push(['HSET', H, f.id, JSON.stringify(f)]);
     }

@@ -112,6 +112,11 @@ aside.panel.on{transform:none}
 .wres{margin-top:12px;padding:12px 14px;background:var(--soft);font-size:13px;line-height:1.6}
 .fsite{grid-column:1/-1;margin:10px 0 0;padding-top:14px;border-top:1.5px solid var(--fg);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
 .cats{display:flex;gap:18px;flex-wrap:wrap}.cats label{display:flex;align-items:center;gap:6px;font-weight:500;font-size:14px}.cats input{width:auto}
+.perso{border:1.5px dashed var(--fg);padding:10px 14px;display:flex;flex-direction:column;gap:12px}.perso summary{cursor:pointer;font-weight:600;font-size:14px}
+.prev{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
+.prevIn{background:var(--bg);width:min(1000px,100%);height:min(900px,100%);display:flex;flex-direction:column}
+.prevTop{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1.5px solid var(--fg)}
+.prev iframe{flex:1;border:0;width:100%;background:#fff}
 .wres .redtxt{color:var(--bad)}
 .wsite a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .btn:disabled{opacity:.45;cursor:not-allowed}
@@ -542,6 +547,7 @@ aside.panel.on{transform:none}
         ${manque.length?`<div class="note bad">À compléter avant publication : ${manque.map(f=>esc(f.format||"fiche sans format")).join(", ")}.</div>`:""}
         ${!wooId&&!enLigne&&sansCat?`<div class="note">Catégories non cochées : elles seront déduites de l'« Usage ». Pour les choisir, « Modifier la fiche ».</div>`:""}
         <div class="actions">${btn}
+          <button class="btn ghost" id="doPrev" ${manque.length?"disabled":""}>Aperçu des textes</button>
           ${wooId?`<a class="btn ghost" href="${SITE}/wp-admin/post.php?post=${encodeURIComponent(wooId)}&action=edit" target="_blank" rel="noopener">Ouvrir dans WooCommerce ↗</a>`:""}
         </div>
         ${msg?`<div class="wres" role="status">${msg}</div>`:""}
@@ -553,6 +559,17 @@ aside.panel.on{transform:none}
     let d; try{d=await r.json()}catch(_){d={ok:false,detail:"Réponse illisible du serveur (délai dépassé ?). Réessayez."}}
     if(!d.ok) throw new Error(d.detail||d.error||"Erreur");
     return d;
+  }
+  async function apercu(p){
+    say("Préparation de l'aperçu…");
+    try{
+      const d=await appelWoo({action:"apercu",id:p.id});
+      const ph=d.photos.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px">${d.photos.map((u,i)=>`<img src="${esc(u)}" style="height:${i?90:180}px;border-radius:6px;object-fit:cover">`).join("")}</div>`:"<p style='color:#a00'>Aucune photo.</p>";
+      const doc=`<!doctype html><meta charset=utf-8><body style="font-family:Georgia,serif;max-width:900px;margin:24px auto;padding:0 20px;color:#111">${ph}<p style="font:600 12px system-ui;letter-spacing:.1em;color:#888">DESCRIPTION COURTE</p>${d.courte}<hr style="margin:28px 0"><p style="font:600 12px system-ui;letter-spacing:.1em;color:#888">DESCRIPTION</p>${d.description}</body>`;
+      let m=document.getElementById("prevBox");
+      if(!m){m=document.createElement("div");m.id="prevBox";m.className="prev";m.innerHTML=`<div class="prevIn"><div class="prevTop"><strong>Aperçu (photos et textes envoyés au site)</strong><button class="btn ghost" id="prevClose">Fermer</button></div><iframe title="Aperçu"></iframe></div>`;document.body.appendChild(m);m.addEventListener("click",e=>{if(e.target===m||e.target.id==="prevClose")m.remove()})}
+      m.querySelector("iframe").srcdoc=doc;
+    }catch(e){say(e.message)}
   }
   async function relierWoo(p){
     if(woo.busy) return;
@@ -600,9 +617,19 @@ aside.panel.on{transform:none}
       <h3 class="wide fsite">Sur le site · toute la série ${esc(p.serie||"")}</h3>
       <div class="field wide"><label>Catégories</label><div class="cats">${CATS.map(([k,l])=>`<label><input type="checkbox" name="cat" value="${k}" ${cats.includes(k)?"checked":""}> ${l}</label>`).join("")}</div></div>
       <div class="field wide"><label for="e-permalien">Permalien</label><input id="e-permalien" value="${esc(p.permalien||"")}" placeholder="${esc(permalienAuto(p))}"></div>
-      <div class="field wide"><label for="e-descCourte">Description courte</label><textarea id="e-descCourte" rows="3">${esc(p.descCourte||"")}</textarea></div>
-      <div class="field wide"><label for="e-description">Description (HTML, sur une ligne)</label><textarea id="e-description" rows="5">${esc(p.description||"")}</textarea></div>`;
+      <div class="field wide"><label for="e-photos">Photos (un lien par ligne, la première = image principale)</label><textarea id="e-photos" rows="4" placeholder="https://…/photo-ambiance.jpg">${esc(p.photos||"")}</textarea></div>
+      <h3 class="wide fsite">Textes générés automatiquement</h3>
+      <div class="field wide"><label for="e-accroche">Accroche (description courte)</label><input id="e-accroche" value="${esc(p.accroche||"")}" placeholder="Grès cérame mat effet béton, sol et mur en intérieur. 2 coloris : Ivory et Ash."></div>
+      <div class="field wide"><label for="e-typeEffet">Sur-titre</label><input id="e-typeEffet" value="${esc(p.typeEffet||"")}" placeholder="Grès cérame · Effet béton"></div>
+      <div class="field wide"><label for="e-titre">Titre</label><input id="e-titre" value="${esc(p.titre||"")}" placeholder="${esc(p.serie||"Unik")}, le béton en version douce"></div>
+      <div class="field wide"><label for="e-intro">Introduction</label><textarea id="e-intro" rows="3">${esc(p.intro||"")}</textarea></div>
+      <div class="field wide"><label for="e-teintes">Teintes : Nom | #code couleur ou lien image | libellé (une par ligne)</label><textarea id="e-teintes" rows="4" placeholder="${esc(teintesModele(p))}">${esc(p.teintes||"")}</textarea></div>
+      <details class="wide perso"><summary>Remplacer par un texte personnalisé (facultatif)</summary>
+        <div class="field"><label for="e-descCourte">Description courte (HTML)</label><textarea id="e-descCourte" rows="3">${esc(p.descCourte||"")}</textarea></div>
+        <div class="field"><label for="e-description">Description (HTML)</label><textarea id="e-description" rows="5">${esc(p.description||"")}</textarea></div>
+      </details>`;
   }
+  const teintesModele=p=>(p.coloris&&p.coloris.length?p.coloris.slice(0,2):["Ivory","Ash"]).map((c,i)=>`${String(c).split("(")[0].trim()} | ${i?"#9E9B95":"#E4DDD0"} | ${i?"Gris cendré":"Blanc cassé"}`).join("\n");
   // Mêmes règles que le serveur, pour l'aperçu.
   function fmtAuto(f){const d=[...String(f||"").matchAll(/(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)/gi)];return d.length===1?`${d[0][1].replace(".",",")}x${d[0][2].replace(".",",")} cm`:String(f||"").split("(")[0].trim()}
   function finAuto(f){const s=String(f||"");const r=[[/pulido|poli/i,"Poli"],[/natural|\bmat\b/i,"Mat"],[/anti-?slip|antid/i,"Antidérapant"],[/satin/i,"Satiné"]].map(([re,v])=>[s.search(re),v]).filter(([i])=>i>=0).sort((a,b)=>a[0]-b[0])[0];if(r)return r[1];const m=s.split(/[,;(]/)[0].trim();return /rectifi|bord|naturel/i.test(m)?"":m}
@@ -663,6 +690,7 @@ aside.panel.on{transform:none}
     if(t.closest("#live")){p.enLigne=!p.enLigne;persist(p.enLigne?"Marqué en ligne":"Retiré de la liste en ligne");track(p);render();return}
     if(t.closest("#doWoo")){publierWoo(p);return}
     if(t.closest("#doLink")){relierWoo(p);return}
+    if(t.closest("#doPrev")){apercu(p);return}
     if(t.closest("#doEdit")){state.edit=true;state.confirmDel=false;renderPanel();setTimeout(()=>$("#e-serie")&&$("#e-serie").focus(),30);return}
     if(t.closest("#doDup")){const id="p-"+Date.now().toString(36);const copy=JSON.parse(JSON.stringify(p));copy.id=id;copy.enLigne=false;copy.ordre=state.items.length+1;copy.format=(p.format||"")+" (copie)";state.items.push(copy);persist("Fiche dupliquée");track(copy);render();openPanel(id,true);return}
     if(t.closest("#cancelEdit")){if(!p.serie&&!p.marque&&!n(p.kg)){state.items=state.items.filter(x=>x.id!==p.id);persist();trackDel(p.id);closePanel();render();return}state.edit=false;renderPanel();return}
@@ -682,7 +710,8 @@ aside.panel.on{transform:none}
     }
     if(!next.serie){$("#err").textContent="Donnez au moins un nom de série.";$("#e-serie").focus();return}
     next.formatSite=$("#e-formatSite").value.trim(); next.finitionSite=$("#e-finitionSite").value.trim();
-    const serie={categories:[...pb.querySelectorAll('input[name="cat"]:checked')].map(x=>x.value),permalien:$("#e-permalien").value.trim(),descCourte:$("#e-descCourte").value.trim(),description:$("#e-description").value.trim()};
+    const serie={categories:[...pb.querySelectorAll('input[name="cat"]:checked')].map(x=>x.value)};
+    ["permalien","photos","accroche","typeEffet","titre","intro","teintes","descCourte","description"].forEach(k=>serie[k]=$("#e-"+k).value.trim());
     const avant=serieDe(p); Object.assign(p,next);
     // Les infos de la série sont recopiées sur toutes ses fiches (avant et après un éventuel renommage).
     new Set([...avant,...serieDe(p)]).forEach(f=>{Object.assign(f,serie);if(f!==p)track(f)});

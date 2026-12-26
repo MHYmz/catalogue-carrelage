@@ -110,11 +110,15 @@ async function marque(nom, avertir) {
 
 async function trouverProduit(fiches, sku, permalien) {
   const id = fiches.map(f => f.wooId).find(Boolean);
-  if (id) { try { return await wc('GET', `products/${id}`); } catch (e) { if (e.status !== 404) throw e; } }
-  const parSku = await wc('GET', 'products', null, { sku });
+  const vivant = p => p && p.status !== 'trash';
+  if (id) { try { const p = await wc('GET', `products/${id}`); if (vivant(p)) return p; } catch (e) { if (e.status !== 404) throw e; } }
+  const parSku = (await wc('GET', 'products', null, { sku })).filter(vivant);
   if (parSku[0]) return parSku[0];
-  const parSlug = await wc('GET', 'products', null, { slug: permalien, status: 'any' });
-  return parSlug[0] || null;
+  const parSlug = (await wc('GET', 'products', null, { slug: permalien })).filter(vivant);
+  if (parSlug[0]) return parSlug[0];
+  const nom = norm(fiches[0].serie);
+  const parNom = (await wc('GET', 'products', null, { search: fiches[0].serie, per_page: 100 })).filter(p => vivant(p) && norm(p.name) === nom);
+  return parNom.find(p => p.type === 'variable') || parNom[0] || null;
 }
 
 // ---------- Publication d'une série ----------
@@ -151,10 +155,12 @@ async function publier(fiches, { publierEnLigne }) {
   // Produit : création ou mise à jour (sans toucher au nom, aux textes ni aux photos d'un produit existant)
   let produit = await trouverProduit(fiches, sku, permalien);
   const cree = !produit;
-  if (produit && produit.type !== 'variable') throw Object.assign(new Error(`Le produit « ${produit.name} » existe déjà mais n'est pas un produit variable. Passez-le en « Produit variable » dans WooCommerce, puis relancez.`), { status: 409 });
+  // Ancien brouillon en produit simple (import de départ) : on le reprend en produit variable.
+  const reprise = produit && produit.type !== 'variable';
+  if (reprise && produit.status === 'publish') throw Object.assign(new Error(`Le produit « ${produit.name} » est en ligne en produit simple. Passez-le en « Produit variable » dans WooCommerce, puis relancez.`), { status: 409 });
 
   const cats = await tout('products/categories', { hide_empty: false });
-  const voulues = categoriesVoulues(fiches).map(k => cats.find(c => norm(c.name).startsWith(k) || norm(c.slug).startsWith(k))).filter(Boolean);
+  const voulues = categoriesVoulues(fiches).map(k => cats.find(c => norm(c.name).includes(k) || norm(c.slug).includes(k))).filter(Boolean);
   const sansCategorie = p => !p || !p.categories.length || p.categories.every(c => /^(uncategorized|non-classe)$/.test(c.slug));
 
   if (cree) {
@@ -175,12 +181,18 @@ async function publier(fiches, { publierEnLigne }) {
       else { ex.options = [...new Set([...ex.options, ...v.options])]; ex.variation = ex.variation || v.variation; }
     }
     const data = { attributes, meta_data: [{ key: '_area_per_box', value: surfaceMin }] };
+    if (reprise) {
+      Object.assign(data, { type: 'variable', name: ref.serie, slug: permalien, sku, regular_price: '', sale_price: '', tags: [] });
+      data.attributes = voulus;
+      if (voulues.length) data.categories = voulues.map(c => ({ id: c.id }));
+      const b = ref.marque && await marque(ref.marque, avertir); if (b) data.brands = b;
+    }
     if (!produit.sku) data.sku = sku;
     if (sansCategorie(produit) && voulues.length) data.categories = voulues.map(c => ({ id: c.id }));
     if (publierEnLigne && produit.status !== 'publish') data.status = 'publish';
     try { produit = await wc('PUT', `products/${produit.id}`, data); }
     catch (e) {
-      if (!data.sku) throw e;
+      if (!data.sku || reprise) throw e;
       delete data.sku; produit = await wc('PUT', `products/${produit.id}`, data);
     }
   }
@@ -220,10 +232,11 @@ async function publier(fiches, { publierEnLigne }) {
   if (enTrop.length) avertir.push(`${enTrop.length} variation${enTrop.length > 1 ? 's' : ''} du site sans fiche dans le logiciel (laissée${enTrop.length > 1 ? 's' : ''} telle${enTrop.length > 1 ? 's' : ''} quelle${enTrop.length > 1 ? 's' : ''}).`);
   if (cree && !voulues.length) avertir.push('Catégorie (sols, mur, extérieur) à choisir à la main.');
   if (cree) avertir.push('Photos, description et description courte à ajouter dans WooCommerce.');
+  if (reprise) avertir.push('Ancien brouillon repris : vérifiez la description courte et la description, qui n\'ont pas été modifiées.');
 
   return {
     produit: { id: produit.id, nom: produit.name, statut: produit.status, lien: produit.permalink, admin: `${SITE}/wp-admin/post.php?post=${produit.id}&action=edit` },
-    cree, crees: create.length, majs: update.length, erreurs, avertir,
+    cree, reprise, crees: create.length, majs: update.length, erreurs, avertir,
     variations: lien.map(([l, id]) => ({ fiche: l.f.id, id, format: l.format, finition: l.finition, boiteHT: l.boiteHT, boiteTTC: l.boiteTTC, m2TTC: l.m2TTC })),
   };
 }

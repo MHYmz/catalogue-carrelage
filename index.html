@@ -546,7 +546,7 @@ aside.panel.on{transform:none}
       const r=await fetch("/api/woocommerce",{method:"POST",headers:{"x-team-code":code(),"Content-Type":"application/json"},body:JSON.stringify({id:p.id,par:nom()})});
       let d; try{d=await r.json()}catch(_){d={ok:false,detail:"Réponse illisible du serveur (délai dépassé ?). Réessayez."}}
       if(!d.ok) throw new Error(d.detail||d.error||"Erreur");
-      const li=[`<strong>${d.cree?"Produit créé en brouillon":"Produit mis à jour"}</strong> : ${d.crees} variation${d.crees>1?"s":""} ajoutée${d.crees>1?"s":""}, ${d.majs} mise${d.majs>1?"s":""} à jour.`,
+      const li=[`<strong>${d.cree?"Produit créé en brouillon":d.reprise?"Ancien brouillon repris en produit variable":"Produit mis à jour"}</strong> : ${d.crees} variation${d.crees>1?"s":""} ajoutée${d.crees>1?"s":""}, ${d.majs} mise${d.majs>1?"s":""} à jour.`,
         ...d.variations.map(v=>`${esc(v.format)}${v.finition?" "+esc(v.finition):""} : ${eur(v.boiteTTC)} TTC la boîte (${eur(v.m2TTC)} / m²)`),
         ...d.erreurs.map(e=>`<span class="redtxt">Erreur : ${esc(e)}</span>`), ...d.avertir.map(esc)];
       woo.msg=li.join("<br>"); say(d.cree?"Produit créé sur le site":"Produit mis à jour sur le site");

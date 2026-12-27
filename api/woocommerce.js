@@ -171,7 +171,7 @@ function textesDe(fiches, lignes) {
 }
 const photosDe = fiches => String(infoSerie(fiches)('photos') || '').split('\n').map(u => u.trim()).filter(u => /^https:\/\//.test(u));
 
-async function publier(fiches, { publierEnLigne }) {
+async function publier(fiches, { publierEnLigne, relIds = [] }) {
   const avertir = [];
   const ref = fiches[0];
   const sku = 'CS-' + slug(`${ref.serie}-${ref.marque}`).toUpperCase();
@@ -222,7 +222,36 @@ async function publier(fiches, { publierEnLigne }) {
   const cree = !produit;
   // Ancien brouillon en produit simple (import de départ) : on le reprend en produit variable.
   const reprise = produit && produit.type !== 'variable';
-  if (reprise && produit.status === 'publish') throw Object.assign(new Error(`Le produit « ${produit.name} » est en ligne en produit simple. Passez-le en « Produit variable » dans WooCommerce, puis relancez.`), { status: 409 });
+  if (reprise && produit.status === 'publish') throw Object.assign(new Error(`Le produit « ${produit.name} » est en ligne en produit simple. Passez-le en « Produit variable » dans l'administration du site, puis relancez.`), { status: 409 });
+
+  // Champs saisis dans le catalogue v2 : étiquettes, classe d'expédition, produits associés, SEO, stock, promo.
+  const extra = {}, seo = [];
+  const tagsSaisis = serieInfo('tags');
+  if (Array.isArray(tagsSaisis) && tagsSaisis.length) {
+    const ids = [];
+    for (const t of tagsSaisis) {
+      try {
+        const found = await wc('GET', 'products/tags', null, { search: t, per_page: 100 });
+        const tag = found.find(x => norm(x.name) === norm(t)) || await wc('POST', 'products/tags', { name: t });
+        ids.push({ id: tag.id });
+      } catch (e) { avertir.push(`Étiquette « ${t} » non ajoutée (${e.message}).`); }
+    }
+    if (ids.length) extra.tags = ids;
+  }
+  const ship = serieInfo('ship') || 'palette';
+  if (ship) {
+    try {
+      const classes = await tout('products/shipping_classes');
+      const c = classes.find(x => norm(x.name).includes(norm(ship)) || norm(x.slug).includes(norm(ship)));
+      if (c) extra.shipping_class = c.slug; else avertir.push(`Classe d'expédition « ${ship} » introuvable sur le site : à créer dans l'administration du site (WooCommerce › Réglages › Expédition › Classes).`);
+    } catch (e) { avertir.push(`Classe d'expédition non appliquée (${e.message}).`); }
+  }
+  if (relIds.length) extra.upsell_ids = relIds;
+  const seoT = serieInfo('seoT'), seoD = serieInfo('seoD');
+  if (seoT) seo.push({ key: '_yoast_wpseo_title', value: seoT }, { key: 'rank_math_title', value: seoT });
+  if (seoD) seo.push({ key: '_yoast_wpseo_metadesc', value: seoD }, { key: 'rank_math_description', value: seoD });
+  const stockStatus = ['instock', 'onbackorder', 'outofstock'].includes(serieInfo('stock')) ? serieInfo('stock') : 'instock';
+  const promoTTC = parseFloat(String(serieInfo('promo') || '').replace(',', '.'));
 
   const cats = await tout('products/categories', { hide_empty: false });
   const catsSaisies = serieInfo('categories');
@@ -236,6 +265,7 @@ async function publier(fiches, { publierEnLigne }) {
     };
     if (voulues.length) data.categories = voulues.map(c => ({ id: c.id }));
     const b = ref.marque && await marque(ref.marque, avertir); if (b) data.brands = b;
+    Object.assign(data, extra); data.meta_data.push(...seo);
     produit = await envoyer('POST', 'products', data);
   } else {
     // Fusion des attributs : on garde l'existant, on ajoute les valeurs manquantes.
@@ -259,6 +289,7 @@ async function publier(fiches, { publierEnLigne }) {
     if (!produit.sku) data.sku = sku;
     if (sansCategorie(produit) && voulues.length) data.categories = voulues.map(c => ({ id: c.id }));
     if (publierEnLigne && produit.status !== 'publish') data.status = 'publish';
+    Object.assign(data, extra); data.meta_data.push(...seo);
     try { produit = await envoyer('PUT', `products/${produit.id}`, data); }
     catch (e) {
       if (!data.sku || reprise) throw e;
@@ -276,7 +307,8 @@ async function publier(fiches, { publierEnLigne }) {
   for (const l of lignes) {
     const desc = `${l.format}${l.finition ? ' • ' + l.finition : ''} • Conditionnement : ${fr(l.f.m2, 3)} m² par boîte${l.f.pieces ? ` (${l.f.pieces} pièces)` : ''}`;
     const data = {
-      regular_price: l.boiteHT, weight: String(l.f.kg), description: desc, status: 'publish',
+      regular_price: l.boiteHT, weight: String(l.f.kg), description: desc, status: 'publish', stock_status: stockStatus,
+      sale_price: promoTTC > 0 ? String(+(r2(r2(promoTTC) * l.f.m2) / 1.2).toFixed(4)) : '',
       attributes: [{ id: aFormat.id, option: l.format }, ...(l.finition ? [{ id: aFinition.id, option: l.finition }] : [])],
       meta_data: [{ key: '_area_per_box', value: String(l.f.m2) }],
     };
@@ -347,7 +379,7 @@ module.exports = async (req, res) => {
       const pivotR = body.id ? all.find(p => p.id === body.id) : null;
       const r = await relier(all, pivotR);
       const now = new Date().toISOString();
-      const cmds = r.maj.map(f => ['HSET', H, f.id, JSON.stringify({ ...f, majPar: 'WooCommerce', majLe: now })]);
+      const cmds = r.maj.map(f => ['HSET', H, f.id, JSON.stringify({ ...f, majPar: 'Site internet', majLe: now })]);
       if (cmds.length) await redis(cmds);
       return res.json({ ok: true, lies: r.lies, doublons: r.doublons, absents: r.absents });
     }
@@ -361,6 +393,10 @@ module.exports = async (req, res) => {
       const I = infoSerie(fiches), { lignes } = preparer(fiches);
       return res.json({ ok: true, ...generer(pivot.serie, lignes, { accroche: I('accroche'), typeEffet: I('typeEffet'), titre: I('titre'), intro: I('intro'), teintes: I('teintes'), categories: I('categories') || categoriesVoulues(fiches), fins: [...new Set(fiches.map(finDe).filter(Boolean))] }), photos: photosDe(fiches) });
     }
+    const I = infoSerie(fiches);
+    if (!fiches.some(f => f.wooId || f.enLigne) && I('etape') !== 'validee') return res.status(409).json({ ok: false, error: 'validation', detail: 'Validez la fiche dans le catalogue avant de l\'envoyer sur le site.' });
+    const rel = Array.isArray(I('rel')) ? I('rel') : [];
+    const relIds = [...new Set(rel.map(nm => (all.find(f => norm(f.serie) === norm(nm) && f.wooId) || {}).wooId).filter(Boolean))];
     const bloquees = fiches.map(f => [f, incomplet(f)]).filter(([, m]) => m.length);
     if (bloquees.length) return res.status(422).json({ ok: false, error: 'incomplet', detail: 'Fiches à compléter avant publication : ' + bloquees.map(([f, m]) => `${f.format || f.id} (${m.join(', ')})`).join(' ; ') + '.' });
 
@@ -369,7 +405,7 @@ module.exports = async (req, res) => {
     const [pris] = await redis([['SET', lock, body.par || '1', 'NX', 'EX', 120]]);
     if (pris !== 'OK') return res.status(409).json({ ok: false, error: 'occupe', detail: 'Cette série est déjà en cours d\'envoi (par vous ou un collègue). Patientez une minute, puis rechargez.' });
     let out;
-    try { out = await publier(fiches, { publierEnLigne: !!body.publier }); }
+    try { out = await publier(fiches, { publierEnLigne: !!body.publier, relIds }); }
     finally { await redis([['DEL', lock]]).catch(() => {}); }
 
     // Le logiciel garde le lien avec WooCommerce et suit le statut du produit.
@@ -378,7 +414,7 @@ module.exports = async (req, res) => {
     for (const v of out.variations) {
       const f = fiches.find(x => x.id === v.fiche);
       if (Object.keys(out.photosIds).length) f.photosIds = out.photosIds;
-      Object.assign(f, { wooId: out.produit.id, wooVarId: v.id || f.wooVarId || null, wooStatut: out.produit.statut, enLigne: out.produit.statut === 'publish', majPar: 'WooCommerce', majLe: now });
+      Object.assign(f, { wooId: out.produit.id, wooVarId: v.id || f.wooVarId || null, wooStatut: out.produit.statut, enLigne: out.produit.statut === 'publish', majPar: 'Site internet', majLe: now });
       cmds.push(['HSET', H, f.id, JSON.stringify(f)]);
     }
     cmds.push(['LPUSH', LOG, JSON.stringify({ t: now, op: 'woocommerce', id: pivot.id, par: body.par || '' })], ['LTRIM', LOG, 0, 1999]);

@@ -4,766 +4,704 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Catalogue Carrelage Sélection</title>
+<link rel="icon" href="/logo-cs.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
-
-/* Layout : barre fixe en haut, grille de fiches produits, panneau latéral de mise en ligne. Noir et blanc stricts, une seule couleur d'état par statut. */
+/* Catalogue v2 : noir et blanc (couleurs du logo), cartes arrondies, une couleur par statut. */
 :root{
-  --bg:#ffffff; --fg:#0a0a0a; --muted:#5c5c5c; --line:#e3e3e3; --soft:#f4f4f4; --inv-bg:#0a0a0a; --inv-fg:#ffffff;
-  --ok:#0f7a3a; --warn:#a15c00; --bad:#b3122e;
-  --display:"Archivo",ui-sans-serif,system-ui,sans-serif; --body:"Archivo",ui-sans-serif,system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
-  --ease:cubic-bezier(.2,.8,.2,1);
+  --bg:#f5f5f5;--card:#fff;--line:#e8e8e8;--line2:#e0e0e0;--soft:#eeeeee;--soft2:#f6f6f6;--ink:#111;--muted:#666;--muted2:#5c5c5c;
+  --bad:#c4213d;--badbg:#fff5f6;--badline:#d1435b;--warn:#8f5200;--warnbg:#fdf0e0;
+  --r:28px;--ease:cubic-bezier(.2,.8,.2,1);
+  font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--ink);
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0a0a;--fg:#f5f5f5;--muted:#a3a3a3;--line:#262626;--soft:#151515;--inv-bg:#f5f5f5;--inv-fg:#0a0a0a;--ok:#4cc97f;--warn:#f0a83c;--bad:#ff6b7f;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0a0a0a;--fg:#f5f5f5;--muted:#a3a3a3;--line:#262626;--soft:#151515;--inv-bg:#f5f5f5;--inv-fg:#0a0a0a;--ok:#4cc97f;--warn:#f0a83c;--bad:#ff6b7f;color-scheme:dark}
 *{box-sizing:border-box}
-html,body{background:var(--bg);color:var(--fg)}
-body{font-family:var(--body);font-size:15px;line-height:1.45;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
-button,input{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
-.wrap{max-width:1320px;margin:0 auto}
-header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-block:18px 14px;display:flex;flex-direction:column;gap:14px}
-.brandrow{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.mark{display:flex;align-items:center;gap:12px}
-.logo{width:40px;height:40px;border:2.5px solid var(--fg);display:grid;place-items:center;font-family:var(--display);font-weight:900;font-size:15px;letter-spacing:-.02em}
-h1{margin:0;font-family:var(--display);font-weight:850;font-stretch:112%;font-size:clamp(22px,3vw,30px);letter-spacing:-.02em;line-height:1;text-wrap:balance}
-.sub{font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-top:4px}
-.search{flex:1 1 280px;max-width:420px;position:relative}
-.search input{width:100%;height:44px;border:1.5px solid var(--fg);background:var(--bg);padding:0 14px 0 40px;border-radius:0}
-.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%)}
-.stats{display:flex;gap:10px;flex-wrap:wrap}
-.stat{flex:1 1 150px;border:1px solid var(--line);padding:10px 14px;display:flex;align-items:baseline;justify-content:space-between;gap:10px;background:var(--bg);cursor:pointer;text-align:left;transition:background .25s var(--ease),color .25s var(--ease),border-color .25s var(--ease)}
-.stat b{font-family:var(--display);font-size:26px;font-weight:850;font-variant-numeric:tabular-nums;line-height:1}
-.stat span{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:inherit;opacity:.75}
-.stat[aria-pressed="true"]{background:var(--inv-bg);color:var(--inv-fg);border-color:var(--inv-bg)}
-.stat:hover{border-color:var(--fg)}
-.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
-.chip{flex:0 0 auto;height:34px;padding:0 14px;border:1px solid var(--line);background:var(--bg);font-size:13px;font-weight:600;cursor:pointer;transition:all .2s var(--ease)}
-.chip:hover{border-color:var(--fg)}
-.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-main{padding-top:22px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
-.card{position:relative;border:1px solid var(--line);background:var(--bg);padding:18px;display:flex;flex-direction:column;gap:14px;cursor:pointer;text-align:left;transition:transform .35s var(--ease),border-color .25s var(--ease),box-shadow .35s var(--ease);animation:rise .55s var(--ease) both;animation-delay:calc(var(--i,0) * 35ms);min-width:0}
-.card:hover{transform:translateY(-3px);border-color:var(--fg);box-shadow:0 10px 0 -4px var(--fg)}
-@keyframes rise{from{opacity:.25;transform:translateY(14px)}to{opacity:1;transform:none}}
-.card .eyebrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.brand{font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.serie{display:block;font-family:var(--display);font-weight:800;font-stretch:108%;font-size:24px;line-height:1.05;letter-spacing:-.01em;margin:0}
-.fmt{display:inline-flex;align-items:center;height:26px;padding:0 10px;background:var(--fg);color:var(--bg);font-family:var(--mono);font-size:12.5px;font-weight:600;align-self:flex-start}
-.specs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);padding-top:12px;gap:8px}
-.specs>span{display:flex;flex-direction:column;gap:2px}
-.specs .t{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.specs .d{font-family:var(--mono);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
-.price{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:12px}
-.price .lbl{font-size:12px;color:var(--muted)}
-.price .val{font-family:var(--display);font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
-.price .val.none{font-family:var(--body);font-weight:600;font-size:13px;color:var(--warn)}
-.pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
-.pill i{width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block}
-.s-ready{color:var(--ok)} .s-price{color:var(--warn)} .s-miss{color:var(--bad)} .s-live{color:var(--fg)}
-.s-draft{color:#6b5bd6} .s-draft i{background:#6b5bd6}
-.s-live i{background:var(--fg);box-shadow:0 0 0 3px var(--soft)}
-.empty{border:1.5px dashed var(--line);padding:48px 24px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:8px;align-items:center}
-.empty strong{color:var(--fg);font-family:var(--display);font-size:20px}
-/* Panneau */
-.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .3s var(--ease);z-index:20}
-.scrim.on{opacity:1;pointer-events:auto}
-aside.panel{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--bg);border-left:2px solid var(--fg);z-index:21;transform:translateX(102%);transition:transform .45s var(--ease);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-right:env(safe-area-inset-right,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-aside.panel.on{transform:none}
-.ph{padding:22px 24px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
-.ph h2{margin:4px 0 8px;font-family:var(--display);font-weight:850;font-stretch:110%;font-size:30px;line-height:1;letter-spacing:-.02em}
-.x{width:44px;height:44px;border:1.5px solid var(--fg);background:var(--bg);cursor:pointer;display:grid;place-items:center;flex:0 0 auto}
-.x:hover{background:var(--fg);color:var(--bg)}
-.pb{overflow-y:auto;padding:20px 24px 32px;display:flex;flex-direction:column;gap:22px}
-.sec h3{margin:0 0 10px;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
-.woo{background:var(--inv-bg);color:var(--inv-fg);padding:18px;display:flex;flex-direction:column;gap:2px}
-.woo h3{color:inherit;opacity:.7}
-.wrow{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:12px;padding:10px 0;border-top:1px solid color-mix(in srgb,var(--inv-fg) 18%,transparent)}
-.wrow:first-of-type{border-top:0}
-.wrow .k{font-size:13.5px}
-.wrow .k small{display:block;opacity:.65;font-size:11.5px}
-.wrow .v{font-family:var(--mono);font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
-.copy{height:34px;padding:0 12px;border:1px solid var(--inv-fg);background:transparent;color:var(--inv-fg);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;transition:all .2s var(--ease)}
-.copy:hover{background:var(--inv-fg);color:var(--inv-bg)}
-.copy.done{background:var(--inv-fg);color:var(--inv-bg)}
-.copy:disabled{opacity:.35;cursor:not-allowed}
-.field{display:flex;flex-direction:column;gap:6px}
-.field label{font-size:13px;font-weight:600}
-.inwrap{display:flex;align-items:center;border:1.5px solid var(--fg);height:52px}
-.inwrap input{flex:1;min-width:0;border:0;background:transparent;height:100%;padding:0 14px;font-family:var(--mono);font-size:20px;font-weight:600}
-.inwrap input:focus{outline:none}
-.inwrap:focus-within{box-shadow:0 0 0 3px var(--soft),0 0 0 4px var(--fg)}
-.inwrap span{padding:0 14px;font-size:13px;color:var(--muted);white-space:nowrap}
-.calc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:10px}
-.calc div{background:var(--bg);padding:12px 14px}
-.calc dt{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.calc dd{margin:2px 0 0;font-family:var(--mono);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
-.saved{font-size:12px;color:var(--muted);min-height:16px;transition:opacity .3s}
-.tbl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);border:1px solid var(--line)}
-.tbl div{padding:10px 12px;border-top:1px solid var(--line);font-size:14px;min-width:0;overflow-wrap:anywhere}
-.tbl div:nth-child(-n+2){border-top:0}
-.tbl div:nth-child(odd){color:var(--muted);background:var(--soft)}
-.tbl div:nth-child(even){font-weight:600}
-.colors{display:flex;flex-wrap:wrap;gap:6px}
-.colors span{border:1px solid var(--fg);padding:5px 10px;font-size:13px;font-weight:600}
-.wtxt{margin:0 0 12px;font-size:14px}
-.wres{margin-top:12px;padding:12px 14px;background:var(--soft);font-size:13px;line-height:1.6}
-.fsite{grid-column:1/-1;margin:10px 0 0;padding-top:14px;border-top:1.5px solid var(--fg);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
-.cats{display:flex;gap:18px;flex-wrap:wrap}.cats label{display:flex;align-items:center;gap:6px;font-weight:500;font-size:14px}.cats input{width:auto}
-.toggle.ro{cursor:default}
-.perso{border:1.5px dashed var(--fg);padding:10px 14px;display:flex;flex-direction:column;gap:12px}.perso summary{cursor:pointer;font-weight:600;font-size:14px}
-.prev{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
-.prevIn{background:var(--bg);width:min(1000px,100%);height:min(900px,100%);display:flex;flex-direction:column}
-.prevTop{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1.5px solid var(--fg)}
-.prev iframe{flex:1;border:0;width:100%;background:#fff}
-.wres .redtxt{color:var(--bad)}
-.wsite a.btn{display:inline-flex;align-items:center;text-decoration:none}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.note{border-left:3px solid var(--warn);padding:10px 14px;background:var(--soft);font-size:14px}
-.note.bad{border-color:var(--bad)}
-.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1.5px solid var(--fg);padding:14px 16px;cursor:pointer;background:var(--bg);width:100%;text-align:left}
-.toggle .sw{width:46px;height:26px;border:1.5px solid var(--fg);position:relative;flex:0 0 auto;transition:background .25s var(--ease)}
-.toggle .sw::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;background:var(--fg);transition:transform .3s var(--ease),background .25s}
-.toggle[aria-checked="true"] .sw{background:var(--fg)}
-.toggle[aria-checked="true"] .sw::after{transform:translateX(20px);background:var(--bg)}
-.src a{color:var(--fg);font-size:13px;overflow-wrap:anywhere}
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,40px);background:var(--fg);color:var(--bg);padding:12px 18px;font-weight:600;font-size:14px;opacity:0;transition:all .35s var(--ease);z-index:30;pointer-events:none}
-.toast.on{opacity:1;transform:translate(-50%,0)}
-@media (max-width:560px){.ph h2{font-size:24px}.wrow{grid-template-columns:1fr auto}.wrow .copy{grid-column:1/-1;width:100%}.pb,.ph{padding-left:18px;padding-right:18px}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-
-
+html,body{margin:0;background:var(--bg)}
+body{font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--ink)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 [hidden]{display:none!important}
-.tools{display:flex;gap:8px;flex-wrap:wrap}
-.btn{height:44px;padding:0 16px;border:1.5px solid var(--fg);background:var(--fg);color:var(--bg);font-weight:700;font-size:14px;cursor:pointer;transition:transform .2s var(--ease),background .2s,color .2s}
-.btn:hover{transform:translateY(-1px)}
-.btn.ghost{background:var(--bg);color:var(--fg)}
-.btn.ghost:hover{background:var(--fg);color:var(--bg)}
-.btn.red{background:var(--bad);border-color:var(--bad);color:#fff}
-.btn.redtxt{color:var(--bad);border-color:var(--bad)}
-.btn.redtxt:hover{background:var(--bad);color:#fff}
-.actions{display:flex;gap:10px;flex-wrap:wrap}
-.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.form .wide{grid-column:1/-1}
-.form input,.form textarea{width:100%;border:1.5px solid var(--fg);background:var(--bg);padding:10px 12px;font-size:15px;border-radius:0}
-.form input{height:46px}
-.form input:focus,.form textarea:focus{outline:none;box-shadow:0 0 0 3px var(--soft),0 0 0 4px var(--fg)}
-.err{color:var(--bad);font-size:14px;font-weight:600;min-height:0}
-.danger{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px}
-@media (max-width:560px){.form{grid-template-columns:1fr}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 
+.app{display:flex;gap:24px;padding:20px;align-items:flex-start;min-height:100vh}
+.rail{flex:0 0 72px;position:sticky;top:20px;background:#ececec;border-radius:40px;padding:14px 0;display:flex;flex-direction:column;align-items:center;gap:10px;min-height:calc(100vh - 40px)}
+.rail img{width:44px;height:44px;border-radius:12px;margin-bottom:18px}
+.rail .sp{flex:1}
+.ic{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;color:#444;background:none;border:0;cursor:pointer;text-decoration:none}
+.ic:hover{background:#e2e2e2}
+.ic.on{background:#fff;color:var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:26px;padding:4px 8px 60px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.pillnav{display:flex;align-items:center;gap:6px;padding:8px;background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.07);margin:0 auto}
+.pillnav .ic{border-radius:999px}
+.cta{height:52px;padding:0 30px;white-space:nowrap;border-radius:999px;background:var(--ink);color:#fff;display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:16px;border:0;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.22)}
+.cta:hover{background:#000}
+.who{display:flex;align-items:center;gap:10px}
+.avatar{width:48px;height:48px;border-radius:999px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px}
+.syncpill{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:13px;color:var(--muted2);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#1f9a57;flex:none}
+.s-busy .dot{background:#e08a1e}.s-off .dot,.s-err .dot,.s-code .dot{background:var(--bad)}
+.wrap{max-width:1280px;width:100%;margin:0 auto}
+h1.big{margin:0;font-size:clamp(40px,6vw,64px);font-weight:700;letter-spacing:-.045em;line-height:1}
+h1.big i{font-style:normal}
+.lead{margin:8px 0 0;font-size:18px;color:var(--muted)}
+.cols{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px}
+.card.soft{background:#ededed;border-color:#dedede}
+.card.cool{background:#f0f0f0;border-color:#e0e0e0}
+h2.t{margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em}
+h3.t{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.sub{margin:4px 0 0;color:var(--muted);font-size:14px}
+.bar{height:8px;border-radius:999px;background:#d4d4d4;overflow:hidden}.bar i{display:block;height:100%;border-radius:999px;background:var(--ink);transition:width .4s var(--ease)}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.chip b{width:8px;height:8px;border-radius:50%;display:inline-block}
+.st-brouillon{color:#555;background:#efefef}.st-brouillon b{background:#a3a3a3}
+.st-incomplete{color:var(--warn);background:var(--warnbg)}.st-incomplete b{background:#e08a1e}
+.st-attente{color:#2459c8;background:#e7eefc}.st-attente b{background:#3b74e6}
+.st-validee{color:#137a43;background:#e3f4ea}.st-validee b{background:#1f9a57}
+.st-integree{color:#fff;background:var(--ink)}.st-integree b{background:#fff}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:6px;background:var(--soft);border-radius:999px}
+.seg button{min-height:40px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--muted2);font-weight:500;font-size:14px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.search{position:relative;flex:0 1 340px}
+.search svg{position:absolute;left:18px;top:15px}
+.search input{width:100%;height:48px;border:1px solid var(--line);border-radius:999px;background:#fff;padding:0 18px 0 46px;font-size:15px}
+.sel{height:48px;border:1px solid var(--line);border-radius:999px;padding:0 16px;font-weight:500;font-size:14px;background:#fff}
+.btn2{height:48px;padding:0 20px;border:1px solid var(--line);border-radius:999px;background:#fff;font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink)}
+.btn2:hover{background:#f6f6f6}
+.btn2:disabled{opacity:.5;cursor:not-allowed}
+.link{background:none;border:0;padding:0 4px;min-height:44px;font-weight:600;font-size:14px;color:var(--ink);text-decoration:underline;cursor:pointer}
 
-.sync{display:inline-flex;align-items:center;gap:7px;margin-top:6px;font-size:12px;color:var(--muted)}
-.sync i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
-.sync.s-ok i{background:var(--ok)}.sync.s-busy i{background:var(--warn);animation:pulse 1s infinite}
-.sync.s-off i,.sync.s-err i,.sync.s-code i{background:var(--bad)}
-@keyframes pulse{50%{opacity:.3}}
-.codebox{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:16px}
-.codecard{width:min(380px,100%);display:flex;flex-direction:column;gap:14px;border:1px solid var(--line);padding:28px}
-.codecard h2{margin:0;font-size:24px}.codecard p{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
-.codecard input{height:48px;border:1.5px solid var(--fg);padding:0 14px;font-size:16px;background:var(--bg);color:var(--fg)}
-.codecard .err{min-height:18px;font-size:13px;color:var(--bad)}
+/* Liste */
+.side{flex:1 1 280px;max-width:320px;display:flex;flex-direction:column;gap:20px}
+.side .card{display:flex;flex-direction:column;gap:18px}
+.filt{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 14px;border:0;border-radius:14px;background:none;font-size:14px;cursor:pointer;width:100%;text-align:left}
+.filt[aria-pressed="true"]{background:#fff;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.07)}
+.filt span{flex:1}.filt .n{flex:none;font-variant-numeric:tabular-nums;font-weight:700}
+.filt i{width:10px;height:10px;border-radius:50%;flex:none}
+.tip{background:#e2e2e2;border-radius:20px;padding:16px 18px;display:flex;gap:12px;font-size:14px;color:#333;line-height:1.5}
+.list{flex:999 1 640px;min-width:0;display:flex;flex-direction:column;gap:18px}
+.tablewrap{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.tablewrap .scroll{overflow-x:auto}
+table.t{border-collapse:separate;border-spacing:0;width:100%;min-width:820px;font-size:14px}
+table.t th,table.t td{border-bottom:1px solid #efefef;padding:14px 12px;text-align:left;vertical-align:middle}
+table.t thead th{font-size:12px;font-weight:600;color:var(--muted);padding:16px 12px}
+table.t tr>*:first-child{padding-left:22px}table.t tr>*:last-child{padding-right:22px}
+table.t tbody tr:last-child>*{border-bottom:0}
+table.t tbody tr{cursor:pointer}
+table.t tbody tr:hover>*{background:#fafafa}
+.prod{display:flex;align-items:center;gap:14px}
+.badge{width:44px;height:44px;flex:none;border-radius:14px;display:grid;place-items:center;font-size:13px;font-weight:700}
+.prod a{font-weight:650;font-size:16px;text-decoration:none}
+.prod small{display:block;font-size:13px;color:var(--muted)}
+.mini{display:flex;align-items:center;gap:10px}.mini .bar{flex:1;height:6px;background:#efefef}.mini span{font-size:13px;font-weight:600;width:42px;text-align:right}
+.miss{font-size:12px;color:var(--warn);margin-top:4px}
+.empty{padding:48px 24px;text-align:center}
 
-.codecard input+input{margin-top:-4px}
-.codecard.wide{width:min(620px,100%);max-height:85vh;overflow:auto}
-.trhead{display:flex;justify-content:space-between;align-items:center}
-.trow{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding:12px 0}
-.trow span{display:block;font-size:12.5px;color:var(--muted);margin-top:3px}
-.muted{color:var(--muted)}
-.who{font-size:12.5px;color:var(--muted)}
-.moved{background:var(--fg);color:var(--bg);padding:12px 16px;font-size:14px;text-align:center}.moved a{color:inherit;font-weight:700}
-.trashbox{background:rgba(0,0,0,.5)}.trashbox .codecard{background:var(--bg)}
+/* Fiche */
+.fhead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 24px}
+.back{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border-radius:999px;background:#fff;border:1px solid var(--line);font-weight:600;font-size:14px;cursor:pointer}
+.steps{background:var(--soft);border-radius:999px;padding:10px 18px;display:flex;flex-wrap:wrap;gap:6px 0;align-items:center}
+.step{display:flex;align-items:center;gap:8px;padding-right:12px;font-size:13px;color:var(--muted2)}
+.step em{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;border:1.5px solid #c8c8c8}
+.step.done{color:var(--ink)}.step.done em{background:var(--ink);border-color:var(--ink);color:#fff}
+.step.on{font-weight:800;color:var(--ink)}.step.on em{border-color:var(--ink);background:#fff;color:var(--ink);box-shadow:0 0 0 3px #d4d4d4}
+.step hr{width:32px;height:2px;border:0;background:#d6d6d6;margin:0 0 0 4px}
+.secnav{flex:1 1 220px;max-width:250px;background:#ededed;border:1px solid #dedede;border-radius:var(--r);padding:18px 12px;position:sticky;top:20px}
+.secnav p{margin:0 0 10px 12px;font-size:18px;font-weight:700;letter-spacing:-.02em}
+.secb{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 12px;border:0;border-radius:14px;background:none;width:100%;text-align:left;font-size:15px;cursor:pointer}
+.secb[aria-current="step"]{background:#fff;font-weight:650;box-shadow:0 4px 14px rgba(0,0,0,.07)}
+.secb .m{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;font-size:12px;font-weight:800;color:#8a8a8a;flex:none}
+.secb .m.ok{background:var(--ink);color:#fff}.secb .m.ko{background:var(--warnbg);color:var(--warn)}
+.secb .c{margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap}
+.form{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px}
+.form .card{display:flex;flex-direction:column;gap:20px}
+.fld{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+.fld .h{font-weight:400;font-size:12px;color:var(--muted)}
+.fld .e{font-weight:600;font-size:13px;color:var(--bad)}
+.req{color:var(--bad)}
+.in{height:48px;width:100%;border:1.5px solid var(--line2);background:#fff;padding:0 14px;font-size:15px;border-radius:14px;font-weight:400}
+textarea.in{min-height:104px;padding:12px 14px;line-height:1.5;resize:vertical}
+.in.bad{border-color:var(--badline);background:var(--badbg)}
+.in[readonly]{background:var(--soft2);color:#333}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.ch{min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line2);background:#fff;font-weight:600;font-size:14px;cursor:pointer}
+.ch[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff}
+.vt{border-collapse:separate;border-spacing:0;width:100%;min-width:720px;font-size:14px}
+.vt th,.vt td{border-bottom:1px solid #efefef;padding:6px;text-align:left}
+.vt thead th{background:var(--soft2);font-size:12px;font-weight:600;color:var(--muted);padding:12px 8px}
+.vt tbody tr:last-child>*{border-bottom:0}
+.vt .in{height:44px;padding:0 8px;font-size:14px;border-radius:12px}
+.vtwrap{overflow-x:auto;border:1px solid var(--line);border-radius:20px}
+.calc{font-weight:600;white-space:nowrap}
+.xbtn{width:44px;height:44px;border-radius:12px;border:0;background:none;cursor:pointer;color:#666}.xbtn:hover{background:var(--badbg);color:var(--bad)}
+.warn{display:flex;gap:10px;padding:14px 16px;border-radius:16px;background:var(--warnbg);color:#6b3d00;font-size:14px;line-height:1.5}
+.note{background:var(--soft2);border-radius:16px;padding:14px 16px;font-size:13px;color:#444;line-height:1.5}
+.dash{align-self:flex-start;height:48px;padding:0 20px;border:1.5px dashed #bdbdbd;border-radius:999px;background:#f6f6f6;font-weight:600;font-size:14px;cursor:pointer}
+.photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.ph{aspect-ratio:4/3;border-radius:20px;display:grid;place-items:center;border:1.5px dashed var(--badline);background:var(--badbg);overflow:hidden;font-size:13px;font-weight:600;color:var(--muted)}
+.ph.ok{border-style:solid;border-color:var(--line2);background:var(--soft)}
+.ph img{width:100%;height:100%;object-fit:cover}
+.gprev{background:var(--soft2);border-radius:20px;padding:18px 20px;max-width:640px}
+.navbtns{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.rcol{flex:1 1 300px;max-width:360px;display:flex;flex-direction:column;gap:16px}
+.score{text-align:center;padding:24px}
+.score .lbl{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#333}
+.score .pct{font-size:64px;font-weight:800;letter-spacing:-.04em;line-height:1.1;margin-top:8px}
+.score .pct small{font-size:24px;font-weight:600;color:var(--muted2)}
+.score .bar{margin:14px 0 10px}
+.prim{margin-top:18px;width:100%;min-height:52px;border:0;border-radius:999px;font-weight:700;font-size:15px;cursor:pointer;background:var(--ink);color:#fff;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.prim:disabled{background:#dcdcdc;color:var(--muted2);cursor:not-allowed;box-shadow:none}
+.prim.green{background:#137a43}
+.sec2{margin-top:8px;width:100%;height:48px;border:1px solid #dedede;border-radius:999px;background:#fff;font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)}
+.why{margin:8px 0 0;font-size:12px;color:var(--muted)}
+.todo{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:10px 0;min-height:44px;border:0;border-bottom:1px solid #e0e0e0;background:none;width:100%;font-size:14px;cursor:pointer}
+.todo:last-child{border-bottom:0}
+.todo i{flex:none;width:10px;height:10px;margin-top:5px;border-radius:50%;background:#e08a1e}.todo i.err{background:var(--badline)}
+.todo span{flex:1}.todo span[aria-hidden]{flex:none}.todo small{display:block;font-size:12px;color:var(--muted)}
+.wres{margin-top:12px;padding:12px 14px;background:var(--soft2);border-radius:16px;font-size:13px;line-height:1.6;text-align:left}
+.redtxt{color:var(--bad)}
+.flash{animation:fl 1.2s var(--ease)}
+@keyframes fl{0%{box-shadow:0 0 0 4px rgba(0,0,0,.35)}100%{box-shadow:0 0 0 0 rgba(0,0,0,0)}}
 
-.pw{position:relative;display:flex}.pw input{flex:1;padding-right:52px;min-width:0}
-.eye{position:absolute;right:0;top:0;height:100%;width:48px;border:0;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center}
-.eye[aria-pressed="true"]{color:var(--fg)}
-@media (max-width:760px){
-  header.top{position:static;padding-block:14px 12px;gap:12px}
-  .sub{font-size:11px}
-  .tools{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
-  .tools .btn{height:38px;padding:0 10px;font-size:13px}
-  .tools #add{grid-column:1 / -1}
-  .search{max-width:none;flex-basis:100%}
-  .stats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px}
-  .stats::-webkit-scrollbar{display:none}
-  .stat{flex:0 0 auto;padding:8px 12px;gap:12px}
+/* Modales et toast */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:grid;place-items:center;padding:20px}
+.mcard{background:#fff;border-radius:var(--r);padding:28px;width:min(440px,100%);display:flex;flex-direction:column;gap:14px;max-height:90vh;overflow:auto}
+.mcard.wide{width:min(680px,100%)}
+.mcard h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em}
+.mcard p{margin:0;color:var(--muted);font-size:14px}
+.mhead{display:flex;justify-content:space-between;align-items:center}
+.pw{position:relative}.pw .in{padding-right:52px}.eye{position:absolute;right:4px;top:2px;width:44px;height:44px;border:0;background:none;cursor:pointer}
+.err{color:var(--bad);font-size:13px;font-weight:600;min-height:18px}
+.trow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.trow span{display:block;font-size:13px;color:var(--muted)}
+.prev iframe{width:100%;height:70vh;border:0;border-radius:16px;background:#fff}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;background:var(--ink);color:#fff;padding:14px 20px;border-radius:999px;font-size:14px;font-weight:600;z-index:60;transition:all .3s var(--ease);pointer-events:none;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.menu{position:absolute;top:60px;right:0;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 14px 40px rgba(0,0,0,.12);padding:8px;display:flex;flex-direction:column;min-width:220px;z-index:20}
+.menu button{min-height:44px;border:0;background:none;text-align:left;padding:0 14px;border-radius:12px;font-size:14px;cursor:pointer}
+.menu button:hover{background:#f4f4f4}
+
+@media (max-width:820px){
+  .app{flex-direction:column;align-items:stretch;padding:12px;gap:12px}
+  .rail{position:static;flex-direction:row;min-height:0;width:100%;padding:8px 12px;border-radius:999px}
+  .rail img{margin:0 8px 0 0}.rail .sp{display:none}
+  .secnav{position:static;max-width:none}.side,.rcol{max-width:none}
+  .pillnav{margin:0}
+  .pillnav [data-act=trash],.pillnav [data-act=link],.pillnav [data-act=goList]{display:none}
+  .cta{height:48px;padding:0 18px;font-size:15px;white-space:nowrap}
+  .main{padding:0 0 40px}
+  .card{padding:20px}
 }
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div class="brandrow">
-      <div class="mark">
-        <div class="logo" aria-hidden="true">CS</div>
-        <div>
-          <h1>Catalogue produits</h1>
-          <div class="sub">Carrelage Sélection · mise en ligne WooCommerce</div>
-        </div>
+<div class="app">
+  <nav class="rail" aria-label="Navigation">
+    <img src="/logo-cs.png" alt="Carrelage Sélection">
+    <button class="ic" data-act="goList" id="navList" aria-label="Catalogue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></button>
+    <button class="ic" data-act="goLast" id="navFiche" aria-label="Dernière fiche ouverte"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></button>
+    <button class="ic" data-act="link" aria-label="Relier au site"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></button>
+    <span class="sp"></span>
+    <button class="ic" data-act="trash" aria-label="Corbeille"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+    <button class="ic" data-act="logout" aria-label="Se déconnecter"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg></button>
+  </nav>
+  <div class="main">
+    <div class="top">
+      <span id="syncEl" class="syncpill"><span class="dot"></span>Connexion…</span>
+      <div class="pillnav">
+        <button class="ic" data-act="goList" aria-label="Catalogue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg></button>
+        <button class="ic" data-act="link" aria-label="Relier au site"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>
+        <button class="cta" data-act="new"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nouvelle fiche</button>
+        <span style="position:relative">
+          <button class="ic" data-act="menu" aria-label="Sauvegarder ou importer" aria-haspopup="true" aria-expanded="false" id="menuBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg></button>
+          <div class="menu" id="menu" hidden><button data-act="export">Télécharger une sauvegarde</button><button data-act="import">Importer une sauvegarde</button></div>
+        </span>
+        <button class="ic" data-act="trash" aria-label="Corbeille"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
       </div>
-      <div class="tools">
-        <button class="btn" id="add">+ Ajouter un produit</button>
-        <button class="btn ghost" id="linkAll" title="Relie les fiches aux produits déjà présents sur le site, sans rien créer">Relier au site</button>
-        <button class="btn ghost" id="export" title="Télécharger une copie de sauvegarde">Sauvegarder</button>
-        <button class="btn ghost" id="importBtn" title="Recharger une sauvegarde">Importer</button>
-        <input type="file" id="importFile" accept="application/json,.json" hidden>
-      </div>
-      <div class="search">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        
-        <input id="q" type="search" placeholder="Rechercher une série, un format, un coloris" autocomplete="off">
-      </div>
+      <div class="who"><span class="avatar" id="avatar" title="">?</span></div>
     </div>
-    <div class="stats" id="stats" role="group" aria-label="Filtrer par statut"></div>
-    <div class="chips" id="brands" role="group" aria-label="Filtrer par marque"></div>
-  </header>
-  <main>
-    <div class="grid" id="grid"></div>
-    <div class="empty" id="empty">
-      <strong>Chargement du catalogue</strong>
-    </div>
-  </main>
-</div>
-
-<div class="scrim" id="scrim"></div>
-<aside class="panel" id="panel" aria-hidden="true" aria-labelledby="pTitle">
-  <div class="ph">
-    <div>
-      <div class="brand" id="pBrand"></div>
-      <h2 id="pTitle"></h2>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="fmt" id="pFmt"></span><span id="pStatus"></span></div>
-    </div>
-    <button class="x" id="close" aria-label="Fermer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div id="view" class="wrap"></div>
   </div>
-  <div class="pb" id="pBody"></div>
-</aside>
+</div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <script>
 (function(){
-  const TVA=0.20, KEY="cs-catalogue-v1";
-  const SEED=[{"ordre": 1, "marque": "Verde 1999", "serie": "Tufo", "format": "Multisize (1×20x20, 2×20x40, 2×40x40, 1×40x60,8)", "coloris": ["Gold"], "finition": "Naturel, bords naturels ; version R11", "usage": "Sol et mur, int. et ext.", "glissance": "R10 ; version R11", "epaisseur": 10, "pieces": 6, "m2": 0.723, "kg": 16, "note": "Boîte = composition multisize de 6 pièces. Existe aussi en 20x20, 20x40, 40x40, 40x60,8 et 60x120 vendus séparément.", "source": "https://www.caemdordini.it/storage/197134/Verde1999-Tufo-catalogo-2025.pdf", "prixM2HT": 29.92, "enLigne": false, "id": "verde-1999-tufo-multisize-120x20-220x40-240x40-140x60-8"}, {"ordre": 2, "marque": "Verde 1999", "serie": "Lapis", "format": "100x100 rectifié", "coloris": ["Bianco", "Beige", "Corda", "Grigio", "Antracite"], "finition": "Rectifié ; version R11", "usage": "Sol et mur, intérieur", "glissance": "R10 / R11 selon version", "epaisseur": 8.5, "pieces": 2, "m2": 2, "kg": 38.63, "note": "Lecture du catalogue ambiguë : 38,63 kg pour 8,5 mm et 48 m²/palette indiquent 2 pièces = 2 m² par boîte (19,3 kg/m², cohérent avec les autres formats). À confirmer avec Verde 1999 avant saisie.", "source": "https://www.caemdordini.it/storage/197124/Verde1999-Lapis-catalogo-2025.pdf", "prixM2HT": 40.42, "enLigne": false, "id": "verde-1999-lapis-100x100-rectifie"}, {"ordre": 3, "marque": "Verde 1999", "serie": "Lapis 2 cm", "format": "100x100 rectifié R11 2 cm", "coloris": ["Bianco", "Beige", "Corda", "Grigio (R11 2 cm)"], "finition": "R11 antidérapant", "usage": "Extérieur (dalle 2 cm)", "glissance": "R11", "epaisseur": 20, "pieces": 1, "m2": 1, "kg": 43.9, "note": "À garder seulement si vous vendez la version extérieure 2 cm.", "source": "https://www.caemdordini.it/storage/197124/Verde1999-Lapis-catalogo-2025.pdf", "prixM2HT": 63.25, "enLigne": false, "id": "verde-1999-lapis-2-cm-100x100-rectifie-r11-2-cm"}, {"ordre": 4, "marque": "Baldocer", "serie": "Unik", "format": "60x60 rectifié", "coloris": ["Ivory", "Ash (Natural et Anti-slip)"], "finition": "Mat (Natural) ou Anti-slip", "usage": "Polyvalent sol et mur", "glissance": "Natural : classe 1 ; Anti-slip : classe 3", "epaisseur": null, "pieces": 3, "m2": 1.08, "kg": 22, "note": "Grès cérame. PEI 4 (Ivory Anti-slip : PEI 5). Épaisseur non publiée.", "source": "https://baldocer.com/en/product/unik/60X60/", "prixM2HT": 24.58, "enLigne": false, "id": "baldocer-unik-60x60-rectifie"}, {"ordre": 5, "marque": "Baldocer", "serie": "Unik", "format": "30x90 rectifié", "coloris": ["Ivory", "Ash", "Taupe", "Grey + décors Klit"], "finition": "Mat", "usage": "Faïence murale (pâte blanche)", "glissance": "Non applicable (mur)", "epaisseur": null, "pieces": 4, "m2": 1.08, "kg": 20.5, "note": "Mur uniquement. Pose avec système de nivellement recommandée.", "source": "https://baldocer.com/en/product/unik/30X90/pdf/", "prixM2HT": 22.08, "enLigne": false, "id": "baldocer-unik-30x90-rectifie"}, {"ordre": 6, "marque": "Baldocer", "serie": "Sequoya", "format": "20x120 rectifié", "coloris": ["Maple", "Almond", "Oak", "Cedar", "Walnut"], "finition": "Mat, effet bois", "usage": "Polyvalent sol et mur", "glissance": "R9, classe 1", "epaisseur": null, "pieces": 5, "m2": 1.2, "kg": 24, "note": "La fiche indique 45 boîtes/palette mais 57,6 m² et 1 152 kg/palette, soit 48 boîtes. Retenu : 48 (à confirmer).", "source": "https://baldocer.com/en/product/sequoya-maple-20x120/", "prixM2HT": 26.25, "enLigne": false, "id": "baldocer-sequoya-20x120-rectifie"}, {"ordre": 7, "marque": "Baldocer", "serie": "Ducale", "format": "20x120 rectifié", "coloris": ["Cedar", "Moon", "Henna", "Grey (+ Anti-slip)"], "finition": "Mat, relief, effet bois", "usage": "Polyvalent sol et mur", "glissance": "R10, classe 1", "epaisseur": null, "pieces": 5, "m2": 1.2, "kg": 24, "note": "Même incohérence que Sequoya (45 vs 48 boîtes/palette). Retenu : 48 (à confirmer).", "source": "https://baldocer.com/producto/ducale-cedar-20x120/pdf/", "prixM2HT": 26.25, "enLigne": false, "id": "baldocer-ducale-20x120-rectifie"}, {"ordre": 8, "marque": "Baldocer", "serie": "Montmartre", "format": "30x90 rectifié", "coloris": ["Ciel", "Sable", "Menthe", "Terre", "Vert", "Bleu + décors (Fleurs, Bouquet, Forêt, Sigma)"], "finition": "Satiné", "usage": "Faïence murale (pâte blanche)", "glissance": "Non applicable (mur)", "epaisseur": null, "pieces": 4, "m2": 1.08, "kg": 20.5, "note": "Mur uniquement.", "source": "https://baldocer.com/en/product/montmartre/30X90/", "prixM2HT": 22.08, "enLigne": false, "id": "baldocer-montmartre-30x90-rectifie"}, {"ordre": 9, "marque": "Baldocer", "serie": "Capital", "format": "80x80", "coloris": [], "finition": null, "usage": null, "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Nom indiqué sur la liste V1 : Capital. Conditionnement à rechercher.", "source": null, "prixM2HT": 26.25, "enLigne": false, "id": "baldocer-serie-80x80-illisible-mital-80x80"}, {"ordre": 10, "marque": "Tau Cerámica", "serie": "Lema Wall", "format": "30x90 rectifié", "coloris": ["White", "Pearl", "Silver (+ RLV relief)"], "finition": "Mat", "usage": "Faïence murale (pâte blanche)", "glissance": "Non applicable (mur)", "epaisseur": null, "pieces": 5, "m2": 1.35, "kg": 20.22, "note": "Conditionnement relevé sur Lema White ; identique par format chez Tau.", "source": "https://www.tauceramica.com/en/product/lema-white-30x90-rec/", "prixM2HT": 28.75, "enLigne": false, "id": "tau-ceramica-lema-wall-30x90-rectifie"}, {"ordre": 11, "marque": "Tau Cerámica", "serie": "Palomastone Wall", "format": "33,3x100 rectifié", "coloris": ["White", "RLV Neo"], "finition": "Mat", "usage": "Faïence murale", "glissance": "Non applicable (mur)", "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Fiche produit Tau inaccessible pendant la recherche. Conditionnement à demander. White et RLV Neo au même prix. RLV Via : fiche à part.", "source": "https://www.tauceramica.com/en/series/palomastone-wall/", "prixM2HT": 28.75, "enLigne": false, "id": "tau-ceramica-palomastone-wall-33-3x100-rectifie"}, {"ordre": 12, "marque": "Tau Cerámica", "serie": "Palomastone Wall", "format": "33,3x100 rectifié", "coloris": ["RLV Via"], "finition": "Mat", "usage": "Faïence murale", "glissance": "Non applicable (mur)", "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Version relief Via.", "source": "https://www.tauceramica.com/en/series/palomastone-wall/", "prixM2HT": 36.67, "enLigne": false, "id": "tau-palomastone-rlv-via"}, {"ordre": 13, "marque": "Tau Cerámica", "serie": "Palazzo", "format": "40x120 rectifié", "coloris": ["Calacatta classique"], "finition": "Mat, effet marbre", "usage": "Faïence murale (pâte blanche)", "glissance": "Non applicable (mur)", "epaisseur": 10.8, "pieces": 3, "m2": 1.44, "kg": 27.5, "note": "Seulement 20 boîtes/palette. RLV et Décors DC : fiches à part.", "source": "https://www.tauceramica.com/en/product/palazzo-calacatta-40x120-rec/", "prixM2HT": 33.0, "enLigne": false, "id": "tau-ceramica-palazzo-40x120-rectifie"}, {"ordre": 14, "marque": "Tau Cerámica", "serie": "Palazzo", "format": "40x120 rectifié", "coloris": ["Décors DC"], "finition": null, "usage": null, "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Décors DC en 40x120. Prix au m².", "source": null, "prixM2HT": 74.92, "enLigne": false, "id": "tau-palazzo-decors-dc-40x120"}, {"ordre": 15, "marque": "Tau Cerámica", "serie": "Palazzo", "format": "40x120 rectifié", "coloris": ["Calacatta RLV"], "finition": "Mat, effet marbre", "usage": "Faïence murale (pâte blanche)", "glissance": "Non applicable (mur)", "epaisseur": 10.8, "pieces": 3, "m2": 1.44, "kg": 27.5, "note": "Version relief. Poids et surface repris du Palazzo classique, à vérifier.", "source": "https://www.tauceramica.com/en/product/palazzo-calacatta-40x120-rec/", "prixM2HT": 42.92, "enLigne": false, "id": "tau-palazzo-rlv-40x120"}, {"ordre": 16, "marque": "Tuscania", "serie": "Continental", "format": "80x80 rectifié", "coloris": ["Camel", "Dark grey", "Sand", "Smoke", "Taupe", "White"], "finition": "Mat ; version Soft", "usage": "Sol et mur, intérieur", "glissance": "R10 ; Soft : R9", "epaisseur": 9, "pieces": 2, "m2": 1.28, "kg": 24.77, "note": null, "source": "https://tuscaniagres.it/wp-content/uploads/2026/05/TUSCANIA_CATALOGO_CONTINENTAL_05_26.pdf", "prixM2HT": 27.42, "enLigne": false, "id": "tuscania-continental-80x80-rectifie"}, {"ordre": 17, "marque": "Tuscania", "serie": "Continental", "format": "60x120 rectifié", "coloris": [], "finition": null, "usage": null, "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Fiche ajoutée depuis la liste V1.", "source": null, "prixM2HT": 29.08, "enLigne": false, "id": "tuscania-continental-60x120"}, {"ordre": 18, "marque": "Tuscania", "serie": "Continental", "format": "61x61 rectifié", "coloris": ["Camel", "Dark grey", "Sand", "Taupe", "White"], "finition": "Mat ; version Soft", "usage": "Sol et mur, intérieur", "glissance": "R10 ; Soft : R9", "epaisseur": 9, "pieces": 4, "m2": 1.49, "kg": 29, "note": "Existe en Outdoor R11 (Sand, Smoke, Taupe) : conditionnement non publié.", "source": "https://tuscaniagres.it/wp-content/uploads/2026/05/TUSCANIA_CATALOGO_CONTINENTAL_05_26.pdf", "prixM2HT": 24.08, "enLigne": false, "id": "tuscania-continental-61x61-rectifie"}, {"ordre": 19, "marque": "Tuscania", "serie": "My S'tile", "format": "90x90 rectifié", "coloris": ["My Camel", "My Grey", "My Sand", "My White"], "finition": "Mat", "usage": "Sol et mur, intérieur", "glissance": "R10 ; Outdoor R11", "epaisseur": 9, "pieces": 2, "m2": 1.62, "kg": 31.25, "note": "Outdoor 90x90 (Grey, Sand) : conditionnement non publié.", "source": "https://tuscaniagres.it/wp-content/uploads/2026/05/TUSCANIA_CATALOGO_MY-S_TILE_04_26.pdf", "prixM2HT": 30.75, "enLigne": false, "id": "tuscania-my-s-tile-90x90-rectifie"}, {"ordre": 20, "marque": "Tuscania", "serie": "My S'tile", "format": "60x120 rectifié", "coloris": [], "finition": null, "usage": null, "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Fiche ajoutée depuis la liste V1.", "source": null, "prixM2HT": 29.08, "enLigne": false, "id": "tuscania-my-s-tile-60x120"}, {"ordre": 21, "marque": "Tuscania", "serie": "My S'tile", "format": "61x61 rectifié", "coloris": ["My Camel", "My Grey", "My Sand", "My White"], "finition": "Mat", "usage": "Sol et mur, intérieur", "glissance": "R10", "epaisseur": 9, "pieces": 4, "m2": 1.49, "kg": 29, "note": null, "source": "https://tuscaniagres.it/wp-content/uploads/2026/05/TUSCANIA_CATALOGO_MY-S_TILE_04_26.pdf", "prixM2HT": 24.08, "enLigne": false, "id": "tuscania-my-s-tile-61x61-rectifie"}, {"ordre": 22, "marque": "Tuscania", "serie": "La Leccese", "format": "61x61 rectifié", "coloris": ["Almond", "Avorio"], "finition": "Mat, effet pierre", "usage": "Intérieur ; version Outdoor", "glissance": "R9 ; Outdoor R11", "epaisseur": 9, "pieces": 4, "m2": 1.49, "kg": 29, "note": "Outdoor 61x61 : conditionnement non publié. Gamme Opus Romano.", "source": "https://tuscaniagres.it/wp-content/uploads/2026/05/TUSCANIA_CATALOGO_OPUS-ROMANO_04_26.pdf", "prixM2HT": 24.92, "enLigne": false, "id": "tuscania-la-leccese-61x61-rectifie"}, {"ordre": 23, "marque": "Tuscania", "serie": "La Leccese", "format": "30x30", "coloris": [], "finition": null, "usage": null, "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Fiche ajoutée depuis la liste V1.", "source": null, "prixM2HT": 24.92, "enLigne": false, "id": "tuscania-la-leccese-30x30"}, {"ordre": 24, "marque": "Tuscania", "serie": "La Leccese", "format": "30x60", "coloris": [], "finition": null, "usage": null, "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Fiche ajoutée depuis la liste V1.", "source": null, "prixM2HT": 24.92, "enLigne": false, "id": "tuscania-la-leccese-30x60"}, {"ordre": 25, "marque": "Tuscania", "serie": "Natura", "format": "20,2x122,2 rectifié", "coloris": ["Betulla", "Castagno", "Ciliegio", "Frassino", "Magnolia"], "finition": "Mat, effet bois", "usage": "Sol et mur, intérieur", "glissance": "R10 ; Outdoor R11 (Betulla, Castagno, Frassino)", "epaisseur": 9, "pieces": 5, "m2": 1.23, "kg": 23.51, "note": "Existe aussi en version Outdoor R11 (Betulla, Castagno, Frassino).", "source": "https://tuscaniagres.it/wp-content/uploads/2026/05/TUSCANIA_CATALOGO_NATURA_04_26.pdf", "prixM2HT": 26.58, "enLigne": false, "id": "tuscania-natura-20-2x122-2-rectifie"}, {"ordre": 26, "marque": "Tuscania", "serie": "North Wind", "format": "20,2x122,2 rectifié", "coloris": ["Brown", "Grey", "Ivory", "Melange", "Oak"], "finition": "Mat, effet bois", "usage": "Sol et mur, intérieur", "glissance": "R10 ; Outdoor R11 (Brown)", "epaisseur": 9, "pieces": 5, "m2": 1.23, "kg": 23.51, "note": null, "source": "https://tuscaniagres.it/wp-content/uploads/2026/05/TUSCANIA_CATALOGO_NORTH-WIND_04_26.pdf", "prixM2HT": 26.58, "enLigne": false, "id": "tuscania-north-wind-20-2x122-2-rectifie"}, {"ordre": 27, "marque": "Mariner", "serie": "Wales", "format": "60x60", "coloris": [], "finition": null, "usage": null, "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Non trouvé en ligne. 60x120 : fiche à part.", "source": null, "prixM2HT": 21.58, "enLigne": false, "id": "mariner-wales-60x60-et-60x120"}, {"ordre": 28, "marque": "Mariner", "serie": "Wales", "format": "60x120", "coloris": [], "finition": null, "usage": null, "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Fiche ajoutée depuis la liste V1.", "source": null, "prixM2HT": 26.58, "enLigne": false, "id": "mariner-wales-60x120"}, {"ordre": 29, "marque": "Mariner", "serie": "Theory", "format": "60x60", "coloris": [], "finition": null, "usage": null, "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Non trouvé en ligne. 60x120 : fiche à part.", "source": null, "prixM2HT": 21.58, "enLigne": false, "id": "mariner-theory-60x60-et-60x120"}, {"ordre": 30, "marque": "Mariner", "serie": "Theory", "format": "60x120", "coloris": [], "finition": null, "usage": null, "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Fiche ajoutée depuis la liste V1.", "source": null, "prixM2HT": 26.58, "enLigne": false, "id": "mariner-theory-60x120"}, {"ordre": 31, "marque": "Capri", "serie": "Storica", "format": "60x120", "coloris": [], "finition": null, "usage": null, "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Fabricant non identifié avec certitude. 60x60 : fiche à part.", "source": null, "prixM2HT": 26.58, "enLigne": false, "id": "capri-marque-a-confirmer-storica-60x120-et-60x60"}, {"ordre": 32, "marque": "Capri", "serie": "Storica", "format": "60x60", "coloris": [], "finition": null, "usage": null, "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Fiche ajoutée depuis la liste V1.", "source": null, "prixM2HT": 22.92, "enLigne": false, "id": "capri-storica-60x60"}, {"ordre": 33, "marque": "Capri", "serie": "Brera", "format": "60x120", "coloris": [], "finition": null, "usage": null, "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Fabricant non identifié avec certitude. 60x60 : fiche à part.", "source": null, "prixM2HT": 26.58, "enLigne": false, "id": "capri-marque-a-confirmer-brera-60x120-et-60x60"}, {"ordre": 34, "marque": "Capri", "serie": "Brera", "format": "60x60", "coloris": [], "finition": null, "usage": null, "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Fiche ajoutée depuis la liste V1.", "source": null, "prixM2HT": 22.92, "enLigne": false, "id": "capri-brera-60x60"}, {"ordre": 35, "marque": "Etile", "serie": "Sutile", "format": "80x80", "coloris": ["Marfil", "Gris (Pulido) ; Blanco", "Perla à confirmer"], "finition": "Poli (Pulido)", "usage": "Sol et mur", "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Conditionnement non publié.", "source": "https://en.etile.es/", "prixM2HT": 28.75, "enLigne": false, "id": "etile-sutile-80x80"}, {"ordre": 36, "marque": "Etile", "serie": "Always", "format": "80x80", "coloris": ["Blanc (Pulido, Natural)"], "finition": "Poli (Pulido)", "usage": null, "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Un revendeur russe indique 2 pièces, 1,28 m², 49 kg : poids incohérent (38 kg/m²), non retenu. Version Natural vendue séparément (fiche à part).", "source": "https://en.etile.es/", "prixM2HT": 28.75, "enLigne": false, "id": "etile-always-80x80"}, {"ordre": 37, "marque": "Etile", "serie": "Always", "format": "80x80", "coloris": [], "finition": "Natural (mat)", "usage": null, "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Fiche ajoutée depuis la liste V1.", "source": null, "prixM2HT": 25.42, "enLigne": false, "id": "etile-always-natural-80x80"}, {"ordre": 38, "marque": "Etile", "serie": "Manhattan", "format": "60x120 rectifié", "coloris": ["Natural : Earth", "Ocean", "Dark ; Pulido : Earth", "Ocean", "Midnight"], "finition": "Natural (mat)", "usage": "Sol et mur", "glissance": null, "epaisseur": null, "pieces": 2, "m2": 1.44, "kg": 35, "note": "Données d'un revendeur, pas du fabricant : à confirmer avec Etile avant de saisir le poids. Version Pulido vendue séparément (fiche à part).", "source": "https://www.badkamerdepot.be/vloertegel-etile-manhattan-60x120-cm-natural-dark-doosinhoud-1-44-m2", "prixM2HT": 26.25, "enLigne": false, "id": "etile-manhattan-60x120-rectifie"}, {"ordre": 39, "marque": "Etile", "serie": "Manhattan", "format": "60x120 rectifié", "coloris": ["Natural : Earth", "Ocean", "Dark ; Pulido : Earth", "Ocean", "Midnight"], "finition": "Pulido (poli)", "usage": "Sol et mur", "glissance": null, "epaisseur": null, "pieces": 2, "m2": 1.44, "kg": 35, "note": "Poids et surface repris de la version Natural, à vérifier.", "source": "https://www.badkamerdepot.be/vloertegel-etile-manhattan-60x120-cm-natural-dark-doosinhoud-1-44-m2", "prixM2HT": 32.92, "enLigne": false, "id": "etile-manhattan-pulido-60x120"}, {"ordre": 40, "marque": "Paul & Co", "serie": "Oakthree", "format": "20x120", "coloris": [], "finition": "Effet bois", "usage": null, "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Le fabricant annonce un 30x120. Vérifier le format exact.", "source": "https://www.ceramica.info/en/prodotto-galleria/oakthree/", "prixM2HT": 28.25, "enLigne": false, "id": "paul-co-oakthree-20x120-ou-30x120"}, {"ordre": 41, "marque": "Paul & Co", "serie": "Airock", "format": "90x90 et 60x120", "coloris": [], "finition": "Effet pierre", "usage": "Sol et mur, int. et ext.", "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Conditionnement non publié. Même prix au m² en 90x90 et 60x120.", "source": "https://www.ceramica.info/en/prodotto-galleria/airock/", "prixM2HT": 29.58, "enLigne": false, "id": "paul-co-airock-90x90-et-60x120"}, {"ordre": 42, "marque": "Intermatex", "serie": "Cosmo Aqua", "format": "60x120", "coloris": [], "finition": null, "usage": null, "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Non trouvé.", "source": null, "prixM2HT": 26.58, "enLigne": false, "id": "intermatex-cosmo-aqua-none"}, {"ordre": 43, "marque": "Intermatex", "serie": "Onice Bianco", "format": "60x120", "coloris": [], "finition": null, "usage": null, "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Non trouvé.", "source": null, "prixM2HT": 24.58, "enLigne": false, "id": "intermatex-onice-bianco-none"}, {"ordre": 44, "marque": "Intermatex", "serie": "Pompeya", "format": "60x120", "coloris": [], "finition": null, "usage": null, "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Non trouvé.", "source": null, "prixM2HT": 27.08, "enLigne": false, "id": "intermatex-pompeya-none"}, {"ordre": 45, "marque": "Exclusive", "serie": "Industrial", "format": "60x120", "coloris": [], "finition": null, "usage": null, "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Marque non identifiée.", "source": null, "prixM2HT": 36.67, "enLigne": false, "id": "exclusive-marque-a-confirmer-industrial-60x120"}, {"ordre": 46, "marque": "Exclusive", "serie": "St Tropez", "format": "40x60", "coloris": [], "finition": null, "usage": null, "glissance": null, "epaisseur": null, "pieces": null, "m2": null, "kg": null, "note": "Marque non identifiée.", "source": null, "prixM2HT": 33.25, "enLigne": false, "id": "exclusive-marque-a-confirmer-st-tropez-40x60-multiformat"}, {"id": "p-mw66pdrh", "ordre": 47, "marque": "Savoia", "serie": "Alaska", "format": "120x120 rectifié", "coloris": ["Sand", "Grey", "Ivory", "Graphite"], "pieces": 2, "m2": 2.88, "kg": 64.8, "epaisseur": 9.5, "finition": "rectifié, mat", "usage": "Sol et mur, intérieur", "glissance": null, "note": null, "source": "https://3db56e93-e3ac-471a-913b-7ec402b19eb3.filesusr.com/ugd/fdee0d_7964a450c31c4f13b27ed14395f4f15a.pdf", "prixM2HT": null, "enLigne": false}, {"id": "p-mw68gl17", "ordre": 48, "marque": "Savoia", "serie": "Alaska", "format": "60x120 rectifié", "coloris": ["Sand", "Grey", "Ivory", "Graphite"], "pieces": 2, "m2": 1.44, "kg": 29.72, "epaisseur": 9.5, "finition": "rectifié, mat", "usage": "Sol et mur, intérieur", "glissance": null, "note": null, "source": "https://3db56e93-e3ac-471a-913b-7ec402b19eb3.filesusr.com/ugd/fdee0d_7964a450c31c4f13b27ed14395f4f15a.pdf", "prixM2HT": null, "enLigne": false}, {"id": "p-mw68nhbw", "ordre": 49, "marque": "Savoia", "serie": "Alaska", "format": "90x90 rectifié", "coloris": ["Sand", "Grey", "Ivory", "Graphite"], "pieces": 2, "m2": 1.62, "kg": 31.67, "epaisseur": 9.5, "finition": "rectifié, mat", "usage": "Sol et mur, intérieur", "glissance": null, "note": null, "source": "https://3db56e93-e3ac-471a-913b-7ec402b19eb3.filesusr.com/ugd/fdee0d_7964a450c31c4f13b27ed14395f4f15a.pdf", "prixM2HT": null, "enLigne": false}, {"id": "p-mw68vx2o", "ordre": 50, "marque": "Savoia", "serie": "Alaska", "format": "60x60 rectifié", "coloris": ["Sand", "Grey", "Ivory", "Graphite"], "pieces": 4, "m2": 1.44, "kg": 28.15, "epaisseur": 9, "finition": "rectifié, mat", "usage": "Sol et mur, intérieur", "glissance": null, "note": "Disponible en antidérapant (R11) uniquement en coloris Grey et Sand", "source": "https://3db56e93-e3ac-471a-913b-7ec402b19eb3.filesusr.com/ugd/fdee0d_7964a450c31c4f13b27ed14395f4f15a.pdf", "prixM2HT": null, "enLigne": false}, {"id": "p-mw68yfzy", "ordre": 51, "marque": "Savoia", "serie": "Alaska", "format": "30x60 rectifié", "coloris": ["Sand", "Grey", "Ivory", "Graphite"], "pieces": 7, "m2": 1.26, "kg": 23.56, "epaisseur": 9, "finition": "rectifié, mat", "usage": "Sol et mur, intérieur", "glissance": null, "note": null, "source": "https://3db56e93-e3ac-471a-913b-7ec402b19eb3.filesusr.com/ugd/fdee0d_7964a450c31c4f13b27ed14395f4f15a.pdf", "prixM2HT": null, "enLigne": false}, {"id": "p-mw6964u8", "ordre": 52, "marque": "Savoia", "serie": "Alaska", "format": "30x60 bord naturel", "coloris": ["Sand", "Grey", "Ivory", "Graphite"], "pieces": 8, "m2": 1.44, "kg": 24.79, "epaisseur": 8.5, "finition": "bord naturel, mat", "usage": "Sol et mur, intérieur", "glissance": null, "note": null, "source": "https://3db56e93-e3ac-471a-913b-7ec402b19eb3.filesusr.com/ugd/fdee0d_7964a450c31c4f13b27ed14395f4f15a.pdf", "prixM2HT": null, "enLigne": false}, {"id": "p-mw69ghp3", "ordre": 53, "marque": "Savoia", "serie": "Alaska", "format": "21.6x43.5 bord naturel", "coloris": ["Sand", "Grey", "Ivory"], "pieces": 15, "m2": 1.41, "kg": 24.09, "epaisseur": 8.5, "finition": "bord naturel, mat", "usage": "Sol extérieur", "glissance": null, "note": null, "source": "https://3db56e93-e3ac-471a-913b-7ec402b19eb3.filesusr.com/ugd/fdee0d_7964a450c31c4f13b27ed14395f4f15a.pdf", "prixM2HT": null, "enLigne": false}];
-  const state={items:[],q:"",brand:"Toutes",status:"all",open:null,edit:false,confirmDel:false};
-  const $=s=>document.querySelector(s);
-  const grid=$("#grid"),empty=$("#empty"),statsEl=$("#stats"),brandsEl=$("#brands");
+"use strict";
+const TVA=0.20, KEY="cs-catalogue-v2-cache", API_URL="/api/produits", SITE="https://carrelageselection.fr";
+const SHARED=/^https?:$/.test(location.protocol);
+const $=s=>document.querySelector(s);
+const view=$("#view");
+const n=v=>typeof v==="number"&&isFinite(v);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s??"").replace(/[×✕✖*]/g,"x").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"");
+const slug=s=>String(s??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const r2=x=>Math.round((x+Number.EPSILON)*100)/100;
+const eur=v=>n(v)?v.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €":"—";
+const toNum=s=>{const r=String(s??"").replace(/\s/g,"").replace(",",".");if(r==="")return null;const v=Number(r);return isFinite(v)?v:NaN};
+const fr=(v,d)=>n(v)?String(+v.toFixed(d??3)).replace(".",","):"";
+const fdate=s=>{if(!s)return"";try{const d=new Date(s);if(isNaN(d))return"",t=new Date();const same=d.toDateString()===t.toDateString();return same?"Aujourd'hui "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"})}catch(_){return""}};
+// Même calcul que le site : m² TTC arrondi au centime, boîte TTC arrondie, boîte HT = TTC / 1,2.
+function prix(f){ if(!n(f.prixM2HT))return {}; const m2TTC=r2(f.prixM2HT*(1+TVA)); if(!n(f.m2))return {m2TTC}; const boiteTTC=r2(m2TTC*f.m2); return {m2TTC,boiteTTC,boiteHT:+(boiteTTC/(1+TVA)).toFixed(4)} }
 
-  const n=v=>typeof v==="number"&&isFinite(v);
-  const eur=v=>n(v)?v.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €":"—";
-  const num=(v,d=2)=>n(v)?v.toLocaleString("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d}):"—";
-  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const toNum=s=>{const r=String(s??"").replace(/\s/g,"").replace(",",".");if(r==="")return null;const v=Number(r);return isFinite(v)?v:NaN};
-  const inNum=v=>n(v)?String(v).replace(".",","):"";
-  // Même calcul que le site : m² TTC arrondi au centime, boîte TTC arrondie, boîte HT = TTC / 1,2.
-  const norm=s=>String(s??"").replace(/[×✕✖*]/g,"x").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"");
-  const r2=x=>Math.round((x+Number.EPSILON)*100)/100;
-  function prixSite(p){
-    if(!n(p.prixM2HT))return {};
-    const m2TTC=r2(p.prixM2HT*(1+TVA)); if(!n(p.m2))return {m2TTC};
-    const boiteTTC=r2(m2TTC*p.m2); return {m2TTC,boiteTTC,boiteHT:+(boiteTTC/(1+TVA)).toFixed(4)};
-  }
-  const ht4=v=>n(v)?v.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:4}):"—";
+/* ---------- Données et synchronisation ---------- */
+const ls={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}},del(k){try{localStorage.removeItem(k)}catch(_){}}};
+const CKEY="cs-code",NKEY="cs-nom",PKEY="cs-pending";
+const code=()=>ls.get(CKEY)||"", nom=()=>ls.get(NKEY)||"";
+let pending={}; try{pending=JSON.parse(ls.get(PKEY)||"{}")||{}}catch(_){pending={}}
+const S={items:[],trash:[],view:"list",key:null,sec:"g",q:"",brand:"all",st:"all",sort:"maj",woo:{busy:false,msg:"",key:null},last:ls.get("cs-last")||null};
+try{const c=JSON.parse(ls.get(KEY)||"[]");if(Array.isArray(c))S.items=c}catch(_){}
+const sync={state:"busy",busy:false};
+function paintSync(){
+  const el=$("#syncEl"), nb=Object.keys(pending).length;
+  const t={ok:"Synchronisé",busy:"Synchronisation…",off:"Hors connexion",code:"Code d'accès requis",err:"Erreur serveur"}[sync.state]||"";
+  el.className="syncpill s-"+sync.state; el.innerHTML=`<span class="dot"></span>${t}${nb?` · ${nb} en attente`:""}`;
+  const a=$("#avatar"); a.textContent=(nom()||"?").slice(0,2).toUpperCase(); a.title=nom();
+}
+function setSync(s){sync.state=s;paintSync()}
+async function api(body,url){
+  const h={"x-team-code":code()};
+  const r=body?await fetch(url||API_URL,{method:"POST",headers:{...h,"Content-Type":"application/json"},body:JSON.stringify(body)}):await fetch(url||API_URL,{headers:h,cache:"no-store"});
+  let d; try{d=await r.json()}catch(_){d={ok:false,error:"server",detail:"Réponse illisible du serveur (délai dépassé ?). Réessayez."}}
+  if(!d.ok){const e=new Error(d.detail||d.error||"Erreur");e.code=d.error;throw e}
+  return d;
+}
+function cache(){ls.set(KEY,JSON.stringify(S.items))}
+function track(f){ f.majPar=nom(); f.majLe=new Date().toISOString(); pending[f.id]={op:"save",item:JSON.parse(JSON.stringify(f))}; ls.set(PKEY,JSON.stringify(pending)); cache(); flushSoon() }
+function trackDel(id){ pending[id]={op:"delete",id,par:nom()}; ls.set(PKEY,JSON.stringify(pending)); flushSoon() }
+let flushT; function flushSoon(){clearTimeout(flushT);paintSync();flushT=setTimeout(flush,700)}
+async function flush(){
+  if(!SHARED||!code())return; const ids=Object.keys(pending); if(!ids.length)return;
+  const snap={}; ids.forEach(i=>snap[i]=pending[i]); setSync("busy");
+  try{ await api({ops:Object.values(snap)}); ids.forEach(i=>{if(pending[i]===snap[i])delete pending[i]}); ls.set(PKEY,JSON.stringify(pending)); setSync("ok"); if(Object.keys(pending).length)flushSoon() }
+  catch(e){ setSync(e.code==="code"?"code":(e.code?"err":"off")); if(e.code==="code")askCode(true) }
+}
+const byOrder=(a,b)=>(a.ordre||0)-(b.ordre||0)||String(a.id).localeCompare(String(b.id));
+const typing=()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&view.contains(a)};
+async function pull(force){
+  if(!SHARED||!code()||sync.busy)return; if(!force&&typing())return;
+  sync.busy=true;
+  try{
+    const d=await api(); S.trash=d.corbeille||[];
+    const map=new Map((d.items||[]).map(p=>[p.id,p]));
+    Object.entries(pending).forEach(([id,op])=>{op.op==="delete"?map.delete(id):map.set(id,op.item)});
+    const next=[...map.values()].sort(byOrder);
+    if(force||!typing()){ const changed=JSON.stringify(next)!==JSON.stringify(S.items); S.items=next; cache(); if(changed)render() }
+    setSync("ok"); if(Object.keys(pending).length)flushSoon();
+  }catch(e){ setSync(e.code==="code"?"code":(e.code?"err":"off")); if(e.code==="code")askCode(true) }
+  finally{sync.busy=false}
+}
 
-  // Stockage local
-  // Mise à jour des données déjà enregistrées : ajoute les nouveaux prix et fiches
-  // sans écraser ce qui a été modifié à la main.
-  const SEED_VERSION=4, VKEY="cs-catalogue-seed-version";
-  const PATCHES={"2": {"verde-1999-tufo-multisize-120x20-220x40-240x40-140x60-8": {"prixM2HT": [null, 29.92]}, "verde-1999-lapis-100x100-rectifie": {"prixM2HT": [null, 40.42]}, "verde-1999-lapis-2-cm-100x100-rectifie-r11-2-cm": {"prixM2HT": [null, 63.25]}, "baldocer-unik-60x60-rectifie": {"prixM2HT": [null, 24.58]}, "baldocer-unik-30x90-rectifie": {"prixM2HT": [null, 22.08]}, "baldocer-sequoya-20x120-rectifie": {"prixM2HT": [null, 26.25]}, "baldocer-ducale-20x120-rectifie": {"prixM2HT": [null, 26.25]}, "baldocer-montmartre-30x90-rectifie": {"prixM2HT": [null, 22.08]}, "baldocer-serie-80x80-illisible-mital-80x80": {"prixM2HT": [null, 26.25], "note": ["Nom non identifié dans le catalogue Baldocer. Me donner le nom exact.", "Nom indiqué sur la liste V1 : Capital. Conditionnement à rechercher."], "serie": ["Série 80x80 illisible (« Mital » ?)", "Capital"]}, "tau-ceramica-lema-wall-30x90-rectifie": {"prixM2HT": [null, 28.75]}, "tau-ceramica-palomastone-wall-33-3x100-rectifie": {"prixM2HT": [null, 28.75], "coloris": [["White (+ RLV Neo, RLV Via)"], ["White", "RLV Neo"]], "note": ["Fiche produit Tau inaccessible pendant la recherche. Conditionnement à demander.", "Fiche produit Tau inaccessible pendant la recherche. Conditionnement à demander. White et RLV Neo au même prix. RLV Via : fiche à part."]}, "tau-ceramica-palazzo-40x120-rectifie": {"prixM2HT": [null, 33.0], "coloris": [["Calacatta (+ RLV, décors DC)"], ["Calacatta classique"]], "note": ["Seulement 20 boîtes/palette.", "Seulement 20 boîtes/palette. RLV et Décors DC : fiches à part."]}, "tuscania-continental-80x80-rectifie": {"prixM2HT": [null, 27.42]}, "tuscania-continental-61x61-rectifie": {"prixM2HT": [null, 24.08]}, "tuscania-my-s-tile-90x90-rectifie": {"prixM2HT": [null, 30.75]}, "tuscania-my-s-tile-61x61-rectifie": {"prixM2HT": [null, 24.08]}, "tuscania-la-leccese-61x61-rectifie": {"prixM2HT": [null, 24.92]}, "tuscania-natura-20-2x122-2-rectifie": {"prixM2HT": [null, 26.58]}, "tuscania-north-wind-20-2x122-2-rectifie": {"prixM2HT": [null, 26.58]}, "mariner-wales-60x60-et-60x120": {"prixM2HT": [null, 21.58], "format": ["60x60 et 60x120", "60x60"], "note": ["Non trouvé en ligne.", "Non trouvé en ligne. 60x120 : fiche à part."]}, "mariner-theory-60x60-et-60x120": {"prixM2HT": [null, 21.58], "format": ["60x60 et 60x120", "60x60"], "note": ["Non trouvé en ligne.", "Non trouvé en ligne. 60x120 : fiche à part."]}, "capri-marque-a-confirmer-storica-60x120-et-60x60": {"prixM2HT": [null, 26.58], "format": ["60x120 et 60x60", "60x120"], "note": ["Fabricant non identifié avec certitude.", "Fabricant non identifié avec certitude. 60x60 : fiche à part."]}, "capri-marque-a-confirmer-brera-60x120-et-60x60": {"prixM2HT": [null, 26.58], "format": ["60x120 et 60x60", "60x120"], "note": ["Fabricant non identifié avec certitude.", "Fabricant non identifié avec certitude. 60x60 : fiche à part."]}, "etile-sutile-80x80": {"prixM2HT": [null, 28.75]}, "etile-always-80x80": {"prixM2HT": [null, 28.75], "finition": ["Poli ou Natural", "Poli (Pulido)"], "note": ["Un revendeur russe indique 2 pièces, 1,28 m², 49 kg : poids incohérent (38 kg/m²), non retenu.", "Un revendeur russe indique 2 pièces, 1,28 m², 49 kg : poids incohérent (38 kg/m²), non retenu. Version Natural vendue séparément (fiche à part)."]}, "etile-manhattan-60x120-rectifie": {"prixM2HT": [null, 26.25], "finition": ["Natural (mat) ou Pulido (poli)", "Natural (mat)"], "note": ["Données d'un revendeur, pas du fabricant : à confirmer avec Etile avant de saisir le poids.", "Données d'un revendeur, pas du fabricant : à confirmer avec Etile avant de saisir le poids. Version Pulido vendue séparément (fiche à part)."]}, "paul-co-oakthree-20x120-ou-30x120": {"prixM2HT": [null, 28.25], "format": ["20x120 (ou 30x120 ?)", "20x120"]}, "paul-co-airock-90x90-et-60x120": {"prixM2HT": [null, 29.58], "note": ["Conditionnement non publié.", "Conditionnement non publié. Même prix au m² en 90x90 et 60x120."]}, "intermatex-cosmo-aqua-none": {"prixM2HT": [null, 26.58], "format": ["Format à préciser", "60x120"]}, "intermatex-onice-bianco-none": {"prixM2HT": [null, 24.58], "format": ["Format à préciser", "60x120"]}, "intermatex-pompeya-none": {"prixM2HT": [null, 27.08], "note": ["Non trouvé.", "Non trouvé. Format non indiqué sur la liste V1."]}, "exclusive-marque-a-confirmer-industrial-60x120": {"prixM2HT": [null, 36.67]}, "exclusive-marque-a-confirmer-st-tropez-40x60-multiformat": {"prixM2HT": [null, 33.25], "format": ["40x60 + multiformat", "40x60"]}}, "3": {"etile-always-natural-80x80": {"note": ["Promo indiquée sur la liste : 29,90 € TTC/m² (24,92 € HT). Prix normal saisi.", "Fiche ajoutée depuis la liste V1."]}, "tau-palazzo-decors-dc-40x120": {"note": ["À confirmer : prix au m² ou à la pièce (décor).", "Décors DC en 40x120. Prix au m²."]}, "intermatex-pompeya-none": {"format": ["Format à préciser", "60x120"], "note": ["Non trouvé. Format non indiqué sur la liste V1.", "Non trouvé."]}}}, REMOVE={"3": ["etile-borghini-60x120"]};
-  const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
-  function migrate(items){
-    let v=1;try{v=Number(localStorage.getItem(VKEY))||1}catch(_){}
-    if(v>=SEED_VERSION)return items;
-    for(let k=v+1;k<=SEED_VERSION;k++){
-      const pt=PATCHES[k]||{}, rm=REMOVE[k]||[];
-      items=items.filter(p=>!rm.includes(p.id));
-      items.forEach(p=>{const pf=pt[p.id];if(!pf)return;
-        Object.keys(pf).forEach(f=>{const [avant,apres]=pf[f];if(same(p[f],avant))p[f]=JSON.parse(JSON.stringify(apres))})});
-    }
-    const ids=new Set(items.map(p=>p.id));
-    SEED.forEach(s=>{if(!ids.has(s.id))items.push(JSON.parse(JSON.stringify(s)))});
-    try{localStorage.setItem(KEY,JSON.stringify(items));localStorage.setItem(VKEY,String(SEED_VERSION))}catch(_){}
-    return items;
-  }
-  function load(){
-    try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);if(Array.isArray(d))return migrate(d)}}catch(_){}
-    try{localStorage.setItem(VKEY,String(SEED_VERSION))}catch(_){}
-    return JSON.parse(JSON.stringify(SEED));
-  }
-  let saveOk=true;
-  function save(){
-    try{localStorage.setItem(KEY,JSON.stringify(state.items));saveOk=true}catch(_){saveOk=false}
-    return saveOk;
-  }
-
-  // ---------- Synchronisation partagée (Google Sheet) ----------
-  const API_URL="/api/produits", NEW_URL="https://catalogue-carrelage.vercel.app";
-  const SHARED=/^https?:$/.test(location.protocol)&&!location.hostname.endsWith("github.io");
-  const CKEY="cs-code", NKEY="cs-nom", PKEY="cs-pending";
-  const ls={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}},del(k){try{localStorage.removeItem(k)}catch(_){}}};
-  let pending={}; try{pending=JSON.parse(ls.get(PKEY)||"{}")||{}}catch(_){pending={}}
-  const sync={state:"local",last:0,busy:false}; let trash=[];
-  const nom=()=>ls.get(NKEY)||"";
-  const syncEl=document.createElement("div"); syncEl.className="sync";
-  function setSync(s){sync.state=s;paintSync()}
-  function paintSync(){
-    if(!SHARED){syncEl.hidden=true;return}
-    const nb=Object.keys(pending).length;
-    const t={ok:"Catalogue partagé à jour",busy:"Synchronisation…",off:"Hors connexion",code:"Code d'accès requis",err:"Erreur serveur"}[sync.state]||"";
-    syncEl.className="sync s-"+sync.state;
-    syncEl.innerHTML=`<i></i>${t}${nb?` · ${nb} modification${nb>1?"s":""} en attente`:""}${nom()?` · ${esc(nom())}`:""}`;
-  }
-  const code=()=>ls.get(CKEY)||"";
-  async function api(body){
-    const h={"x-team-code":code()};
-    const r=body
-      ? await fetch(API_URL,{method:"POST",headers:{...h,"Content-Type":"application/json"},body:JSON.stringify(body)})
-      : await fetch(API_URL,{headers:h,cache:"no-store"});
-    let d; try{d=await r.json()}catch(_){d={ok:false,error:"server"}}
-    if(!d.ok){const e=new Error(d.error||"err");e.code=d.error;throw e}
-    return d;
-  }
-  function track(p){ if(!SHARED)return; p.majPar=nom(); p.majLe=new Date().toISOString(); pending[p.id]={op:"save",item:JSON.parse(JSON.stringify(p))}; ls.set(PKEY,JSON.stringify(pending)); flushSoon() }
-  function trackDel(id){ if(!SHARED)return; pending[id]={op:"delete",id,par:nom()}; ls.set(PKEY,JSON.stringify(pending)); flushSoon() }
-  let flushT; function flushSoon(){clearTimeout(flushT);paintSync();flushT=setTimeout(flush,700)}
-  async function flush(){
-    if(!SHARED||!code())return;
-    const ids=Object.keys(pending); if(!ids.length)return;
-    const snap={}; ids.forEach(i=>snap[i]=pending[i]);
-    setSync("busy");
-    try{
-      await api({ops:Object.values(snap)});
-      ids.forEach(i=>{if(pending[i]===snap[i])delete pending[i]});
-      ls.set(PKEY,JSON.stringify(pending)); sync.last=Date.now(); setSync("ok");
-      if(Object.keys(pending).length)flushSoon();
-    }catch(e){ setSync(e.code==="code"?"code":(e.code?"err":"off")); if(e.code==="code")askCode(true) }
-  }
-  const byOrder=(a,b)=>(a.ordre||0)-(b.ordre||0)||String(a.id).localeCompare(String(b.id));
-  const editing=()=>state.edit||(document.activeElement&&document.activeElement.id==="prix");
-  async function pull(force){
-    if(!SHARED||!code()||sync.busy)return;
-    if(!force&&editing())return;
-    sync.busy=true; if(sync.state!=="ok")setSync("busy");
-    try{
-      const d=await api(); let remote=d.items||[]; trash=d.corbeille||[]; paintTrash();
-      // Les modifications pas encore envoyées restent prioritaires.
-      const map=new Map(remote.map(p=>[p.id,p]));
-      Object.entries(pending).forEach(([id,op])=>{op.op==="delete"?map.delete(id):map.set(id,op.item)});
-      const next=[...map.values()].sort(byOrder);
-      if(force||!editing()){
-        const changed=JSON.stringify(next)!==JSON.stringify(state.items);
-        state.items=next; save();
-        if(changed){ if(state.open&&!cur())closePanel(); render() }
-      }
-      sync.last=Date.now(); setSync("ok");
-      if(Object.keys(pending).length)flushSoon();
-    }catch(e){ setSync(e.code==="code"?"code":(e.code?"err":"off")); if(e.code==="code")askCode(true) }
-    finally{sync.busy=false}
-  }
-  function askCode(wrong){
-    let m=document.getElementById("codeBox");
-    if(!m){
-      m=document.createElement("div");m.id="codeBox";m.className="codebox";
-      m.innerHTML=`<form class="codecard"><div class="logo" aria-hidden="true">CS</div><h2>Catalogue partagé</h2><p>Entrez votre prénom et le code d'accès de l'équipe. Demandé une seule fois sur cet ordinateur.</p><input id="nomIn" autocomplete="given-name" placeholder="Votre prénom" value="${esc(nom())}"><div class="pw"><input id="codeIn" type="password" autocomplete="current-password" placeholder="Code d'accès" value="${esc(code())}"><button type="button" class="eye" id="eye" aria-label="Afficher le code" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div><div class="err" id="codeErr"></div><button class="btn" type="submit">Accéder au catalogue</button></form>`;
-      document.body.appendChild(m);
-      m.querySelector("#eye").addEventListener("click",ev=>{const i=m.querySelector("#codeIn"),b=ev.currentTarget,show=i.type==="password";i.type=show?"text":"password";b.setAttribute("aria-pressed",String(show));b.setAttribute("aria-label",show?"Masquer le code":"Afficher le code");i.focus()});
-      m.querySelector("form").addEventListener("submit",async e=>{
-        e.preventDefault(); const v=m.querySelector("#codeIn").value.trim(), np=m.querySelector("#nomIn").value.trim();
-        if(!np){m.querySelector("#codeErr").textContent="Indiquez votre prénom.";return}
-        if(!v){m.querySelector("#codeErr").textContent="Indiquez le code d'accès.";return}
-        ls.set(NKEY,np); ls.set(CKEY,v); m.querySelector("#codeErr").textContent="Vérification…";
-        try{await api();m.remove();pull(true);flush()}
-        catch(err){m.querySelector("#codeErr").textContent=err.code==="code"?"Code incorrect.":"Connexion impossible. Réessayez.";if(err.code==="code")ls.del(CKEY)}
-      });
-    }
-    if(wrong){ls.del(CKEY);m.querySelector("#codeErr").textContent="Code incorrect ou modifié. Saisissez le nouveau code."}
-    setTimeout(()=>m.querySelector(nom()?"#codeIn":"#nomIn").focus(),50);
-  }
-
-  // Corbeille
-  const trashBtn=document.createElement("button"); trashBtn.className="btn ghost"; trashBtn.id="trashBtn"; trashBtn.hidden=true;
-  function paintTrash(){trashBtn.hidden=!SHARED;trashBtn.textContent=`Corbeille${trash.length?" ("+trash.length+")":""}`; const l=document.getElementById("trashList"); if(l)fillTrash(l)}
-  const fdate=s=>{try{return new Date(s).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}catch(_){return""}};
-  function fillTrash(l){
-    const t=[...trash].sort((a,b)=>String(b.supprimeLe).localeCompare(String(a.supprimeLe)));
-    l.innerHTML=t.length?t.map(p=>`<div class="trow"><div><strong>${esc(p.marque||"")} ${esc(p.serie||"Sans nom")}</strong><span>${esc(p.format||"")} · supprimé${p.supprimePar?" par "+esc(p.supprimePar):""} le ${fdate(p.supprimeLe)}</span></div><button class="btn ghost" data-restore="${esc(p.id)}">Restaurer</button></div>`).join(""):`<p class="muted">La corbeille est vide.</p>`;
-  }
-  function openTrash(){
-    const m=document.createElement("div"); m.className="codebox trashbox"; m.id="trashBox";
-    m.innerHTML=`<div class="codecard wide"><div class="trhead"><h2>Corbeille</h2><button class="x" id="trClose" aria-label="Fermer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><p>Les fiches supprimées restent ici. Un clic sur « Restaurer » les remet dans le catalogue.</p><div id="trashList"></div></div>`;
-    document.body.appendChild(m); fillTrash(m.querySelector("#trashList"));
-    m.addEventListener("click",async e=>{
-      if(e.target.closest("#trClose")||e.target===m){m.remove();return}
-      const b=e.target.closest("[data-restore]"); if(!b)return;
-      b.disabled=true; b.textContent="…";
-      try{await api({ops:[{op:"restore",id:b.dataset.restore,par:nom()}]}); await pull(true); say("Fiche restaurée")}
-      catch(_){b.disabled=false;b.textContent="Restaurer";say("Restauration impossible, réessayez.")}
-    });
-  }
-  trashBtn.addEventListener("click",openTrash);
-
-  // Déconnexion
-  const outBtn=document.createElement("button"); outBtn.className="btn ghost"; outBtn.id="logout"; outBtn.textContent="Se déconnecter"; outBtn.hidden=true;
-  outBtn.addEventListener("click",async()=>{
-    outBtn.disabled=true;
-    if(Object.keys(pending).length) await flush();
-    outBtn.disabled=false;
-    const nb=Object.keys(pending).length;
-    if(nb){say(`${nb} modification${nb>1?"s":""} pas encore envoyée${nb>1?"s":""}. Vérifiez la connexion internet, puis réessayez.`);return}
-    ls.del(CKEY); ls.del(NKEY); ls.del(KEY); ls.del(PKEY);
-    closePanel(); const tb=document.getElementById("trashBox"); if(tb)tb.remove();
-    state.items=[]; trash=[]; render(); setSync("code"); paintSync();
-    const old=document.getElementById("codeBox"); if(old)old.remove();
-    askCode(false); say("Vous êtes déconnecté.");
+/* ---------- Produits (une série = un produit WooCommerce) ---------- */
+const kOf=f=>norm(f.marque)+"|"+norm(f.serie);
+const SERIE_KEYS=["categories","permalien","photos","accroche","typeEffet","titre","intro","teintes","descCourte","description","stock","tags","ship","rel","seoT","seoD","etape","promo","usage","glissance","epaisseur","source","remarque","coloris"];
+function products(){
+  const m=new Map();
+  S.items.forEach(f=>{if(!f.serie&&!f.marque&&!f.format)return;const k=kOf(f);if(!m.has(k))m.set(k,[]);m.get(k).push(f)});
+  return [...m.entries()].map(([key,fiches])=>mkProd(key,fiches.sort(byOrder)));
+}
+function mkProd(key,fiches){
+  const I=k=>{const f=fiches.find(x=>{const v=x[k];return v!=null&&v!==""&&(!Array.isArray(v)||v.length)});return f?f[k]:undefined};
+  const p={key,fiches,I,serie:fiches[0].serie||"",marque:fiches[0].marque||""};
+  p.wooId=(fiches.find(f=>f.wooId)||{}).wooId||null;
+  p.enLigne=fiches.some(f=>f.enLigne); p.wooStatut=(fiches.find(f=>f.wooStatut)||{}).wooStatut||null;
+  p.majLe=fiches.map(f=>f.majLe||"").sort().pop()||""; p.majPar=(fiches.find(f=>f.majLe===p.majLe)||{}).majPar||"";
+  p.checks=checks(p); p.okN=p.checks.filter(c=>c.ok).length; p.pct=Math.round(p.okN/p.checks.length*100);
+  p.blocking=p.checks.filter(c=>!c.ok); p.complete=!p.blocking.length;
+  p.st=p.wooId||p.enLigne?"integree":(p.complete?(I("etape")==="validee"?"validee":"attente"):(p.pct<20?"brouillon":"incomplete"));
+  const ps=fiches.map(f=>prix(f).m2TTC).filter(n); p.from=ps.length?Math.min(...ps):null;
+  return p;
+}
+const ST={brouillon:"Brouillon",incomplete:"Incomplète",attente:"En attente de vérification",validee:"Validée, prête",integree:"Intégrée WooCommerce"};
+const ST_DOT={brouillon:"#a3a3a3",incomplete:"#e08a1e",attente:"#3b74e6",validee:"#1f9a57",integree:"#111"};
+const cleanCol=list=>{const out=new Map();(list||[]).forEach(c=>String(c).split(";").forEach(x=>{x=x.replace(/^[^:]*:/,"").replace(/\(.*?\)/g,"").split("+")[0].replace(/à confirmer/i,"").trim();if(x&&!out.has(norm(x)))out.set(norm(x),x)}));return[...out.values()]};
+const photosOf=p=>{const v=p.I("photos");return Array.isArray(v)?v:String(v||"").split("\n").map(s=>s.trim()).filter(Boolean)};
+const isUrl=u=>/^https:\/\/\S+$/.test(String(u||"").trim());
+function checks(p){
+  const c=[], I=p.I, add=(ok,label,sec,key,err)=>c.push({ok:!!ok,label,sec,key,err:!!err});
+  add(p.serie.trim(),"Nom du produit","g","serie"); add(p.marque.trim(),"Marque","g","marque");
+  add(cleanCol(I("coloris")||[]).length,"Au moins un coloris","g","coloris");
+  p.fiches.forEach(f=>{const nm=f.format||"Nouvelle variation";
+    add(String(f.format||"").trim(),nm+" : format","v","v:"+f.id+":format");
+    add(n(f.prixM2HT)&&f.prixM2HT>0,nm+" : prix TTC au m²","v","v:"+f.id+":prix");
+    add(n(f.m2)&&f.m2>0,nm+" : m² par boîte","v","v:"+f.id+":m2");
+    add(n(f.kg)&&f.kg>0,nm+" : poids par boîte","v","v:"+f.id+":kg");
+    if(n(f.m2)&&n(f.kg)&&f.m2>0){const k=f.kg/f.m2;if(k<12||k>45)add(false,nm+" : poids incohérent ("+fr(k,1)+" kg/m²)","v","v:"+f.id+":kg",true)}
   });
+  const promo=toNum(I("promo")); if(I("promo")){const min=Math.min(...p.fiches.map(f=>prix(f).m2TTC).filter(n));add(n(promo)&&promo>0&&promo<min,"Prix promo inférieur au prix normal","v","promo",true)}
+  const ph=photosOf(p);
+  if(!p.wooId){add(isUrl(ph[0]),"Image principale","m","ph0"); add(ph.filter(isUrl).length>=3,"Deux images de galerie","m","ph1")}
+  else if(ph.length&&ph.some(u=>!isUrl(u))) add(false,"Lien de photo invalide","m","ph0",true);
+  add((I("categories")||[]).length,"Au moins une catégorie","c","categories");
+  
+  if(!I("descCourte")) add(String(I("accroche")||"").trim().length>=30,"Accroche (30 caractères min.)","x","accroche");
+  if(!I("description")){ add(String(I("titre")||"").trim().length>=10,"Titre de la description","x","titre"); add(String(I("intro")||"").trim().length>=80,"Introduction (80 caractères min.)","x","intro") }
+  return c;
+}
+const cur=()=>products().find(p=>p.key===S.key)||null;
 
-  function status(p){
-    if(p.enLigne) return {k:"live",t:"En ligne",c:"s-live"};
-    if(p.wooId) return {k:"draft",t:p.wooStatut==="pending"?"En attente sur le site":p.wooStatut==="private"?"Privé sur le site":"Brouillon sur le site",c:"s-draft"};
-    if(!n(p.kg)||!n(p.m2)) return {k:"miss",t:"Infos manquantes",c:"s-miss"};
-    if(!n(p.prixM2HT)) return {k:"price",t:"Prix à saisir",c:"s-price"};
-    return {k:"ready",t:"Prêt à mettre en ligne",c:"s-ready"};
-  }
-  const pill=s=>`<span class="pill ${s.c}"><i></i>${s.t}</span>`;
+/* ---------- Écriture ---------- */
+let renderT;
+function afterEdit(p,soft){
+  // Une fiche validée modifiée repasse en vérification (sauf si déjà sur le site).
+  if(p&&p.I("etape")==="validee"&&!p.wooId) p.fiches.forEach(f=>{f.etape=null;track(f)});
+  if(soft){ clearTimeout(renderT); renderT=setTimeout(()=>{const q=cur();if(q)paintLive(q)},60) } else render();
+}
+function setSerie(p,k,v,soft){ p.fiches.forEach(f=>{f[k]=v;track(f)}); if(k==="etape"){render();return} afterEdit(p,soft) }
+function setFiche(p,f,k,v,soft){ f[k]=v; track(f); afterEdit(p,soft) }
 
-  const FILTERS=[["all","Tous"],["ready","Prêts"],["price","Prix à saisir"],["miss","Infos manquantes"],["draft","Brouillons"],["live","En ligne"]];
-  function renderStats(){
-    const c={all:state.items.length,ready:0,price:0,miss:0,draft:0,live:0};
-    state.items.forEach(p=>c[status(p).k]++);
-    statsEl.innerHTML=FILTERS.map(([k,t])=>`<button class="stat" data-s="${k}" aria-pressed="${state.status===k}"><span>${t}</span><b>${c[k]}</b></button>`).join("");
-  }
-  function renderBrands(){
-    const b=["Toutes",...[...new Set(state.items.map(p=>p.marque||"Sans marque"))].sort((a,b)=>a.localeCompare(b,"fr"))];
-    if(!b.includes(state.brand)) state.brand="Toutes";
-    brandsEl.innerHTML=b.map(x=>`<button class="chip" data-b="${esc(x)}" aria-pressed="${state.brand===x}">${esc(x)}</button>`).join("");
-  }
-  function visible(){
-    const q=state.q.trim().toLowerCase();
-    return state.items.filter(p=>{
-      if(state.brand!=="Toutes"&&(p.marque||"Sans marque")!==state.brand) return false;
-      if(state.status!=="all"&&status(p).k!==state.status) return false;
-      if(!q) return true;
-      return [p.marque,p.serie,p.format,(p.coloris||[]).join(" ")].join(" ").toLowerCase().includes(q);
-    });
-  }
-  function renderGrid(){
-    const list=visible();
-    if(!list.length){grid.innerHTML="";empty.hidden=false;empty.innerHTML=state.items.length?"<strong>Aucun produit</strong><span>Aucun produit ne correspond à ce filtre. Changez la recherche ou le statut.</span>":"<strong>Catalogue vide</strong><span>Cliquez sur « Ajouter un produit » pour créer la première fiche.</span>";return}
-    empty.hidden=true;
-    grid.innerHTML=list.map((p,i)=>{
-      const s=status(p);
-      const boite=prixSite(p).boiteTTC??null;
-      return `<button class="card" data-id="${esc(p.id)}" style="--i:${Math.min(i,20)}">
-        <span class="eyebrow"><span class="brand">${esc(p.marque)}</span>${pill(s)}</span>
-        <span class="serie">${esc(p.serie||"Sans nom")}</span>
-        <span class="fmt">${esc(p.format||"Format ?")}</span>
-        <span class="specs">
-          <span><span class="t">m² / boîte</span><span class="d">${num(p.m2,2)}</span></span>
-          <span><span class="t">kg / boîte</span><span class="d">${num(p.kg,2)}</span></span>
-          <span><span class="t">Pièces</span><span class="d">${n(p.pieces)?p.pieces:"—"}</span></span>
-        </span>
-        <span class="price"><span class="lbl">Prix boîte TTC</span>${boite?`<span class="val">${eur(boite)}</span>`:`<span class="val none">${s.k==="miss"?"Fiche incomplète":"Prix à saisir"}</span>`}</span>
-      </button>`}).join("");
-  }
-  function render(){renderStats();renderBrands();renderGrid();if(state.open)renderPanel()}
+/* ---------- Rendu : liste ---------- */
+const icon={
+  search:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+  sync:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>',
+  warn:'<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M9 2l8 14H1z"/><path d="M9 7v4M9 13.5v.5"/></svg>',
+  x:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  back:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>'
+};
+const chip=st=>`<span class="chip st-${st}"><b></b>${ST[st]}</span>`;
+function renderList(){
+  const all=products(), {q,brand,st,sort}=S;
+  const brands=[...new Set(all.map(p=>p.marque).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  if(brand!=="all"&&!brands.includes(brand))S.brand="all";
+  let list=all.filter(p=>(st==="all"||p.st===st)&&(S.brand==="all"||p.marque===S.brand)&&(!q||norm(p.serie+" "+p.marque+" "+p.fiches.map(f=>f.format+" "+(f.coloris||[]).join(" ")).join(" ")).includes(norm(q))));
+  const by={maj:(a,b)=>String(b.majLe).localeCompare(String(a.majLe)),comp:(a,b)=>a.pct-b.pct,nom:(a,b)=>a.serie.localeCompare(b.serie),prix:(a,b)=>(a.from??1e9)-(b.from??1e9)}[sort];
+  list.sort(by);
+  const cnt=k=>k==="all"?all.length:all.filter(p=>p.st===k).length;
+  const live=cnt("integree"), pctLive=all.length?Math.round(live/all.length*100):0;
+  const parts=[]; if(st!=="all")parts.push(ST[st]); if(S.brand!=="all")parts.push(S.brand); if(q)parts.push("« "+q+" »");
+  view.innerHTML=`
+  <header style="margin-bottom:28px"><h1 class="big">Catalogue<i>.</i></h1><p class="lead">Une fiche complète ici, un produit prêt sur le site. Sans double saisie.</p></header>
+  <div class="cols">
+    <aside class="side"><section class="card soft">
+      <div><h2 class="t" style="font-size:22px">Avancement</h2><p class="sub">Produits intégrés au site</p></div>
+      <div><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:14px;color:#333">Intégrés</span><b style="font-size:22px">${pctLive} %</b></div>
+      <div class="bar" style="margin-top:10px"><i style="width:${pctLive}%"></i></div><div style="font-size:13px;color:var(--muted2);margin-top:8px">${live} sur ${all.length} produits</div></div>
+      <div role="group" aria-label="Filtrer par statut">${["all","brouillon","incomplete","attente","validee","integree"].map(k=>`<button class="filt" data-act="st" data-v="${k}" aria-pressed="${st===k}"><i style="background:${k==="all"?"#111":ST_DOT[k]}"></i><span>${k==="all"?"Tous les produits":ST[k]}</span><span class="n">${cnt(k)}</span></button>`).join("")}</div>
+      <div class="tip">${icon.sync}<span>Relié à WooCommerce. Un produit publié ou passé en brouillon sur le site change de statut ici automatiquement.</span></div>
+    </section></aside>
+    <section class="list">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+        <h2 class="t" style="margin-right:auto">Tes produits</h2>
+        <label class="search"><span class="sr">Rechercher</span>${icon.search}<input id="q" value="${esc(q)}" placeholder="Série, marque, format, coloris…"></label>
+        <label><span class="sr">Trier par</span><select class="sel" id="sort">${[["maj","Plus récents"],["comp","À compléter d'abord"],["nom","Nom (A à Z)"],["prix","Prix au m²"]].map(([v,l])=>`<option value="${v}"${sort===v?" selected":""}>${l}</option>`).join("")}</select></label>
+      </div>
+      <div class="seg" role="group" aria-label="Marque" style="align-self:flex-start">${["all",...brands].map(b=>`<button data-act="brand" data-v="${esc(b)}" aria-pressed="${S.brand===b}">${b==="all"?"Toutes":esc(b)}</button>`).join("")}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><p style="margin:0;font-size:14px;color:var(--muted2)"><b style="color:var(--ink)">${list.length}</b> produit(s) · ${parts.length?esc(parts.join(" · ")):"tous statuts, toutes marques"}</p>${parts.length?`<button class="link" data-act="reset">Effacer les filtres</button>`:""}</div>
+      <div class="tablewrap">${list.length?`<div class="scroll"><table class="t"><thead><tr><th scope="col" style="width:31%">Produit</th><th scope="col" style="width:20%">Complétion</th><th scope="col" style="width:13%">Dès TTC / m²</th><th scope="col" style="width:22%">Statut</th><th scope="col" style="width:14%">Modifié</th></tr></thead><tbody>
+      ${list.map(p=>{const miss=p.blocking.slice(0,3).map(c=>c.label.replace(/^.*? : /,"")).join(", ");
+        return `<tr data-act="open" data-k="${esc(p.key)}"><th scope="row"><div class="prod"><span class="badge st-${p.st}">${esc((p.serie||"?").slice(0,2).toUpperCase())}</span><span><a href="#" data-act="open" data-k="${esc(p.key)}">${esc(p.serie||"Sans nom")}</a><small>${esc(p.marque||"Marque ?")} · ${p.fiches.length} format${p.fiches.length>1?"s":""}</small></span></div></th>
+        <td><div class="mini"><div class="bar"><i style="width:${p.pct}%;background:${p.pct===100?"#111":p.pct>=50?"#e08a1e":"#a3a3a3"}"></i></div><span>${p.pct} %</span></div>${p.st!=="integree"&&miss?`<div class="miss">Manque : ${esc(miss)}${p.blocking.length>3?"…":""}</div>`:""}</td>
+        <td style="font-weight:600">${eur(p.from)}</td>
+        <td>${chip(p.st)}${p.st==="integree"?`<div style="font-size:12px;color:var(--muted);margin-top:5px">Sur le site : ${p.enLigne?"publié":"brouillon"}</div>`:""}</td>
+        <td style="font-size:13px;color:var(--muted)">${esc(fdate(p.majLe))}<div>${esc(p.majPar||"")}</div></td></tr>`}).join("")}
+      </tbody></table></div>`:`<div class="empty"><p style="margin:0 0 6px;font-weight:700;font-size:18px">Aucun produit ne correspond</p><p style="margin:0 0 18px;color:var(--muted);font-size:14px">Vérifiez l'orthographe, ou créez la fiche si le produit n'existe pas encore.</p><button class="cta" data-act="new">Nouvelle fiche</button></div>`}</div>
+    </section>
+  </div>`;
+}
 
-  // Panneau
-  const panel=$("#panel"),scrim=$("#scrim");
-  function openPanel(id,edit){state.open=id;state.edit=!!edit;state.confirmDel=false;renderPanel();panel.classList.add("on");scrim.classList.add("on");panel.setAttribute("aria-hidden","false");setTimeout(()=>{(edit?$("#e-serie"):$("#close")).focus()},80)}
-  function closePanel(){state.open=null;state.edit=false;panel.classList.remove("on");scrim.classList.remove("on");panel.setAttribute("aria-hidden","true")}
-  const cur=()=>state.items.find(x=>x.id===state.open);
-
-  function renderPanel(){
-    const p=cur(); if(!p) return;
-    const s=status(p);
-    $("#pBrand").textContent=p.marque||""; $("#pTitle").textContent=p.serie||"Nouveau produit"; $("#pFmt").textContent=p.format||"Format ?"; $("#pStatus").innerHTML=pill(s);
-    if(document.activeElement&&document.activeElement.id==="prix"){updateCalc(p);return}
-    $("#pBody").innerHTML=state.edit?editView(p):readView(p);
-    if(!state.edit) updateCalc(p);
+/* ---------- Rendu : fiche ---------- */
+const SECS=[["g","Général"],["v","Formats et prix"],["m","Photos"],["c","Catégories"],["l","Livraison"],["x","Textes"],["s","SEO"],["a","Produits associés"]];
+const CATS=[["sol","Carrelage sols"],["mur","Carrelage mural"],["ext","Carrelage extérieur"]];
+const TAGS=["Effet bois","Effet marbre","Effet béton","Effet pierre","Grand format","Antidérapant"];
+const fld=(label,req,inner,help,key)=>`<label class="fld"><span>${label}${req?' <span class="req">*</span>':""}</span>${inner}${help?`<span class="h">${help}</span>`:""}${key?`<span class="e" data-err="${key}" hidden></span>`:""}</label>`;
+const inp=(k,v,ph,extra)=>`<input class="in" data-s="${k}" data-key="${k}" value="${esc(v??"")}" placeholder="${esc(ph||"")}" ${extra||""}>`;
+const area=(k,v,ph,rows)=>`<textarea class="in" data-s="${k}" data-key="${k}" rows="${rows||4}" placeholder="${esc(ph||"")}">${esc(v??"")}</textarea>`;
+const chips=(name,opts,sel,multi)=>`<div class="chips" role="group" aria-label="${esc(name)}">${opts.map(([v,l])=>`<button class="ch" data-act="pick" data-k="${name}" data-v="${esc(v)}" data-multi="${multi?1:0}" aria-pressed="${multi?(sel||[]).includes(v):sel===v}">${esc(l)}</button>`).join("")}</div>`;
+function secHTML(p){
+  const I=p.I, s=S.sec;
+  if(s==="g") return `<section class="card"><div><h2 class="t">Général</h2><p class="sub">L'identité du produit, comme dans l'onglet Général de WooCommerce.</p></div>
+    <div class="grid2">${fld("Nom du produit",1,inp("serie",p.serie,"Ex. Palazzo"),"Le nom de la collection, sans format ni coloris.","serie")}${fld("Marque",1,inp("marque",p.marque,"Ex. Tau Cerámica",'list="brandList"'),"","marque")}</div>
+    <datalist id="brandList">${[...new Set(S.items.map(f=>f.marque).filter(Boolean))].map(b=>`<option value="${esc(b)}">`).join("")}</datalist>
+    ${fld("Coloris vendus",1,inp("coloris",cleanCol(I("coloris")||[]).join(", "),"Ex. Ivory, Ash"),"Séparés par des virgules. Le client les choisit dans une liste sur le site.","coloris")}
+    <div class="grid2">${fld("Référence (UGS)",0,`<input class="in mono" readonly value="${esc("CS-"+slug(p.serie+" "+p.marque).toUpperCase())}">`,"Générée automatiquement : empêche les doublons.")}
+    <div class="fld"><span>Disponibilité</span>${chips("stock",[["instock","En stock"],["onbackorder","Sur commande"],["outofstock","Rupture"]],I("stock")||"instock")}</div></div>
+    <div class="grid2">${fld("Usage",0,inp("usage",I("usage"),"Ex. Sol et mur, intérieur"))}${fld("Antidérapant",0,inp("glissance",I("glissance"),"Ex. R10"))}${fld("Épaisseur (mm)",0,inp("epaisseur",fr(I("epaisseur"),1),"Ex. 9",'inputmode="decimal"'))}</div>
+    ${fld("Lien de la fiche fabricant",0,inp("source",I("source"),"https://…"))}
+    ${fld("Remarque interne",0,area("remarque",I("remarque"),"Visible seulement dans le catalogue.",2))}
+    ${p.fiches.some(f=>f.note)?`<div class="note"><b>Notes de recherche</b><br>${p.fiches.filter(f=>f.note).map(f=>`${esc(f.format)} : ${esc(f.note)}`).join("<br>")}</div>`:""}
+  </section>`;
+  if(s==="v") return `<section class="card"><div><h2 class="t">Formats et prix</h2><p class="sub">Saisissez le prix TTC au m² du catalogue fournisseur : la boîte HT et TTC est calculée comme sur le site.</p></div>
+    <div class="vtwrap"><table class="vt"><thead><tr><th scope="col" style="width:20%">Format *</th><th scope="col" style="width:15%">Finition</th><th scope="col" style="width:12%">TTC / m² *</th><th scope="col" style="width:11%">m² / boîte *</th><th scope="col" style="width:11%">Poids kg *</th><th scope="col" style="width:8%">Pièces</th><th scope="col" style="width:10%">Boîte TTC</th><th scope="col" style="width:9%">Boîte HT</th><th scope="col" style="width:4%"><span class="sr">Supprimer</span></th></tr></thead><tbody>
+    ${p.fiches.map(f=>{const x=prix(f);return `<tr>
+      <td><input class="in" aria-label="Format" data-v="${f.id}:format" data-key="v:${f.id}:format" value="${esc(f.format||"")}" placeholder="60x60 rectifié"></td>
+      <td><input class="in" aria-label="Finition" data-v="${f.id}:finition" value="${esc(f.finition||"")}" placeholder="Mat"></td>
+      <td><input class="in" aria-label="Prix TTC au m²" data-v="${f.id}:prix" data-key="v:${f.id}:prix" inputmode="decimal" value="${n(f.prixM2HT)?fr(r2(f.prixM2HT*1.2),2):""}" placeholder="31,50"></td>
+      <td><input class="in" aria-label="m² par boîte" data-v="${f.id}:m2" data-key="v:${f.id}:m2" inputmode="decimal" value="${fr(f.m2)}" placeholder="1,44"></td>
+      <td><input class="in" aria-label="Poids par boîte" data-v="${f.id}:kg" data-key="v:${f.id}:kg" inputmode="decimal" value="${fr(f.kg,2)}" placeholder="27,5"></td>
+      <td><input class="in" aria-label="Pièces par boîte" data-v="${f.id}:pieces" inputmode="numeric" value="${n(f.pieces)?f.pieces:""}"></td>
+      <td class="calc" data-calc="${f.id}:ttc">${eur(x.boiteTTC)}</td><td class="calc mono" style="color:var(--muted);font-weight:400" data-calc="${f.id}:ht">${n(x.boiteHT)?String(x.boiteHT).replace(".",",")+" €":"—"}</td>
+      <td><button class="xbtn" data-act="delVar" data-id="${f.id}" aria-label="Supprimer ${esc(f.format||"cette variation")}">${icon.x}</button></td></tr>`}).join("")}
+    </tbody></table></div>
+    <div id="varWarn"></div>
+    <button class="dash" data-act="addVar">+ Ajouter un format ou une finition</button>
+    <div class="grid2">${fld("Prix promotionnel TTC / m² (facultatif)",0,inp("promo",I("promo"),"Ex. 29,90",'inputmode="decimal"'),"Appliqué à toutes les variations. Laissez vide sans promotion.","promo")}</div>
+  </section>`;
+  if(s==="m"){const ph=photosOf(p);const rows=Math.max(3,ph.length);return `<section class="card"><div><h2 class="t">Photos</h2><p class="sub">${p.wooId?"Le produit est déjà sur le site : ses photos y sont gérées. Ajoutez des liens ici seulement pour les remplacer.":"Une image principale et au moins deux images de galerie. Collez le lien d'une image (site du fabricant, par exemple)."}</p></div>
+    <div class="photos">${Array.from({length:rows},(_,i)=>{const u=ph[i]||"",ok=isUrl(u);return `<div style="display:flex;flex-direction:column;gap:8px"><div class="ph${ok?" ok":""}" data-ph="${i}">${ok?`<img src="${esc(u)}" alt="" loading="lazy">`:(i?"Galerie "+i:"Image principale")}</div>
+      <label class="fld" style="font-size:13px">${i?"Galerie "+i:"Image principale"}<input class="in" data-photo="${i}" data-key="${i===0?"ph0":i<3?"ph1":""}" value="${esc(u)}" placeholder="https://…jpg"></label></div>`}).join("")}</div>
+    <button class="dash" data-act="addPhoto">+ Ajouter une photo</button></section>`}
+  if(s==="c") return `<section class="card"><div><h2 class="t">Catégories et étiquettes</h2><p class="sub">Où le client trouvera le produit dans la boutique.</p></div>
+    <div class="fld"><span>Catégories <span class="req">*</span></span>${chips("categories",CATS,I("categories")||[],true)}<span class="e" data-err="categories" hidden></span></div>
+    <div class="fld"><span>Étiquettes (facultatif)</span>${chips("tags",TAGS.map(t=>[t,t]),I("tags")||[],true)}</div></section>`;
+  if(s==="l"){const kg=Math.max(0,...p.fiches.map(f=>n(f.kg)?f.kg:0));return `<section class="card"><div><h2 class="t">Livraison</h2><p class="sub">Le délai affiché est celui des conditions générales de vente.</p></div>
+    <div class="fld"><span>Classe d'expédition <span class="req">*</span></span>${chips("ship",[["palette","Palette"],["colis","Colis"]],I("ship")||"palette")}<span class="e" data-err="ship" hidden></span></div>
+    <div class="grid2"><div class="note"><span style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">Délai affiché</span><div style="font-weight:700;font-size:18px;margin-top:4px">4 à 8 semaines</div></div>
+    <div class="note"><span style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">Boîtes par tonne</span><div style="font-weight:700;font-size:18px;margin-top:4px">${kg?Math.floor(1000/kg)+" boîtes":"—"}</div></div></div></section>`}
+  if(s==="x") return `<section class="card"><div><h2 class="t">Textes</h2><p class="sub">La description courte et la description longue sont générées à partir de ces champs et des prix. Rien à mettre en forme.</p></div>
+    ${fld("Accroche",!I("descCourte"),inp("accroche",I("accroche"),"Grès cérame mat effet bois, sol et mur en intérieur. 4 coloris."),"Une phrase : matière, aspect, usage, nombre de coloris.","accroche")}
+    ${fld("Sur-titre",0,inp("typeEffet",I("typeEffet"),"Grès cérame · Effet bois"))}
+    ${fld("Titre de la description",!I("description"),inp("titre",I("titre"),p.serie+", …"),"","titre")}
+    ${fld("Introduction",!I("description"),area("intro",I("intro"),"Deux ou trois phrases concrètes : aspect, formats, pose."),"","intro")}
+    ${fld("Teintes",0,area("teintes",I("teintes"),"Ivory | #E4DDD0 | Blanc cassé",4),"Une ligne par coloris : Nom | code couleur ou lien d'image | libellé.")}
+    <details class="note"><summary style="cursor:pointer;font-weight:600">Remplacer par un texte personnalisé (HTML, facultatif)</summary><div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+    ${fld("Description courte personnalisée",0,area("descCourte",I("descCourte"),"",3))}${fld("Description personnalisée",0,area("description",I("description"),"",5))}</div></details>
+    <button class="btn2" data-act="preview" style="align-self:flex-start">Aperçu des textes</button></section>`;
+  if(s==="s"){const t=I("seoT")||"",d=I("seoD")||"";return `<section class="card"><div><h2 class="t">Référencement (SEO)</h2><p class="sub">Facultatif. Ce qui s'affiche dans Google, si une extension SEO est installée sur le site.</p></div>
+    ${fld(`<span style="display:flex;justify-content:space-between;width:100%">Méta-titre <span class="mono" id="cT" style="font-size:12px">${t.length} / 60</span></span>`,0,inp("seoT",t,p.serie+" "+(p.fiches[0]?.format||"")+" · "+p.marque+" | Carrelage Sélection"))}
+    ${fld(`<span style="display:flex;justify-content:space-between;width:100%">Méta-description <span class="mono" id="cD" style="font-size:12px">${d.length} / 160</span></span>`,0,area("seoD",d,"Ex. Grès cérame effet marbre 40 x 120 cm, 3 finitions. Livraison sur palette en 4 à 8 semaines.",3))}
+    ${fld("Permalien",0,inp("permalien",I("permalien"),slug(p.serie+" "+p.marque)),"Adresse de la page produit. Laissez vide pour l'adresse automatique.")}
+    <div class="gprev"><div style="font-size:12px;color:var(--muted);margin-bottom:6px">Aperçu Google</div><div style="font-size:13px;color:#3c3c3c">carrelageselection.fr › produit › ${esc(I("permalien")||slug(p.serie+" "+p.marque))}</div>
+    <div id="gT" style="font-size:19px;color:#1a0dab;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t||p.serie+" | Carrelage Sélection")}</div><div id="gD" style="font-size:14px;color:#4d5156">${esc(d||"Aucune méta-description : Google choisira un extrait de la page.")}</div></div></section>`}
+  if(s==="a"){const others=products().filter(o=>o.key!==p.key).map(o=>[o.serie,o.serie+" · "+o.marque]);return `<section class="card"><div><h2 class="t">Produits associés</h2><p class="sub">Proposés sous la fiche (« Vous aimerez aussi »). Facultatif. Seuls les produits déjà sur le site sont envoyés.</p></div>${chips("rel",others,I("rel")||[],true)}</section>`}
+  return "";
+}
+function stepsHTML(p){
+  const order=["brouillon","incomplete","attente","validee","integree"], i=order.indexOf(p.st);
+  return order.map((k,j)=>`<span class="step${j<i?" done":j===i?" on":""}"><em>${j<i?"✓":j+1}</em>${ST[k]}${j<4?"<hr>":""}</span>`).join("");
+}
+function railHTML(p){
+  const todo=p.blocking, st=p.st, busy=S.woo.busy&&S.woo.key===p.key, msg=S.woo.key===p.key?S.woo.msg:"";
+  let prim="",sec="";
+  if(st==="integree"){
+    prim=p.wooId?`<button class="prim" data-act="publish"${busy?" disabled":""}>${busy?"Envoi en cours…":"Mettre à jour sur le site"}</button><p class="why">Relié au produit WooCommerce n° ${esc(p.wooId)} · ${p.enLigne?"publié":"brouillon sur le site"}. Prix, variations et textes sont mis à jour sans doublon.</p>`
+      :`<button class="prim" data-act="linkOne"${busy?" disabled":""}>${busy?"Recherche…":"Relier au produit du site"}</button><p class="why">Marqué en ligne mais pas encore relié. Rien ne sera créé.</p>`;
+    if(p.wooId) sec=`<a class="sec2" href="${SITE}/wp-admin/post.php?post=${encodeURIComponent(p.wooId)}&action=edit" target="_blank" rel="noopener">Ouvrir dans WooCommerce ↗</a>`;
+  } else if(st==="validee"){
+    prim=`<button class="prim" data-act="publish"${busy?" disabled":""}>${busy?"Envoi en cours…":"Envoyer sur WooCommerce"}</button><p class="why">Le produit sera créé en brouillon sur le site. S'il existe déjà sous ce nom, il est repris : aucun doublon.</p>`;
+    sec=`<button class="sec2" data-act="unvalidate">Repasser en vérification</button>`;
+  } else if(st==="attente"){
+    prim=`<button class="prim green" data-act="validate">Valider la fiche</button><p class="why">La fiche est complète. Relisez-la, puis validez pour l'envoyer sur le site.</p>`;
+  } else {
+    prim=`<button class="prim" disabled>Valider la fiche</button><p class="why">Disponible quand ${todo.length>1?"les "+todo.length+" éléments ci-dessous seront réglés":"l'élément ci-dessous sera réglé"}.</p>`;
   }
+  return `<section class="card soft score"><div class="lbl">Complétion de la fiche</div><div class="pct">${p.pct}<small> %</small></div><div class="bar"><i style="width:${p.pct}%"></i></div>
+    <p style="margin:0;font-size:13px;color:var(--muted2)">${p.complete?"Toutes les informations obligatoires sont renseignées.":p.okN+" sur "+p.checks.length+" contrôles validés. Enregistrement automatique."}</p>${prim}${sec}${msg?`<div class="wres" role="status">${msg}</div>`:""}</section>
+  <section class="card cool" style="padding:22px 24px"><h3 class="t" style="margin-bottom:8px">À compléter <span style="font-weight:500;color:var(--muted2)">(${todo.length})</span></h3>
+    ${todo.length?todo.map(c=>`<button class="todo" data-act="goKey" data-sec="${c.sec}" data-key="${esc(c.key)}"><i class="${c.err?"err":""}"></i><span>${esc(c.label)}<small>${c.err?"Erreur · ":""}${SECS.find(s=>s[0]===c.sec)[1]}</small></span><span aria-hidden="true">→</span></button>`).join(""):`<p style="margin:0;font-size:14px;font-weight:600">Tout est complet et cohérent.</p>`}</section>
+  <section class="card" style="padding:22px 24px"><h3 class="t" style="margin-bottom:12px">Aperçu sur le site</h3>
+    <div class="ph${isUrl(photosOf(p)[0])?" ok":""}" style="border-style:solid;border-color:var(--line2);background:var(--soft)">${isUrl(photosOf(p)[0])?`<img src="${esc(photosOf(p)[0])}" alt="">`:"Photo principale"}</div>
+    <div style="font-size:12px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-top:12px">${esc(p.marque)}</div><div style="font-weight:800;font-size:20px">${esc(p.serie||"Nouveau produit")}</div>
+    <div style="margin-top:4px">À partir de <b>${eur(p.from)}</b> TTC / m²</div></section>`;
+}
+function renderFiche(){
+  const p=cur(); if(!p){S.view="list";return renderList()}
+  const secMiss=id=>p.blocking.filter(c=>c.sec===id).length, secHas=id=>p.checks.some(c=>c.sec===id);
+  view.innerHTML=`
+  <header class="fhead" style="margin-bottom:24px"><div style="flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:10px">
+    <button class="back" data-act="goList">${icon.back}Catalogue</button>
+    <div style="font-size:14px;color:var(--muted)">${esc(p.marque||"Marque ?")} · ${p.fiches.length} format${p.fiches.length>1?"s":""} · produit variable</div>
+    <h1 class="big" style="font-size:clamp(38px,5vw,56px)" id="fTitle">${esc(p.serie||"Nouveau produit")}<i>.</i></h1></div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><span id="fStatus">${chip(p.st)}</span></div></header>
+  <nav class="steps" aria-label="Étapes" id="fSteps" style="margin-bottom:24px">${stepsHTML(p)}</nav>
+  <div class="cols">
+    <aside class="secnav" aria-label="Sections"><p>Sections</p><div id="fNav">${navHTML(p)}</div></aside>
+    <div class="form"><div id="fSec">${secHTML(p)}</div>
+      <div class="navbtns"><button class="btn2" data-act="prevSec">← Section précédente</button><button class="btn2" data-act="nextSec">Section suivante →</button></div>
+      <button class="link" data-act="delProd" style="align-self:flex-start;color:var(--bad)">Supprimer ce produit</button></div>
+    <aside class="rcol" aria-label="Validation" id="fRail">${railHTML(p)}</aside>
+  </div>`;
+  paintErrors(p); paintWarn(p);
+}
+function navHTML(p){return SECS.map(([id,l])=>{const has=p.checks.some(c=>c.sec===id),miss=p.blocking.filter(c=>c.sec===id).length;
+  return `<button class="secb" data-act="sec" data-v="${id}" aria-current="${S.sec===id?"step":"false"}"><span class="m ${has?(miss?"ko":"ok"):""}">${has?(miss?"!":"✓"):"·"}</span><span>${l}</span><span class="c">${miss?miss+" à faire":""}</span></button>`}).join("")}
+function paintErrors(p){
+  const missing=new Set(p.blocking.map(c=>c.key));
+  view.querySelectorAll("[data-key]").forEach(el=>{const k=el.dataset.key;if(k&&el.classList.contains("in"))el.classList.toggle("bad",missing.has(k))});
+  view.querySelectorAll("[data-err]").forEach(el=>{const c=p.blocking.find(x=>x.key===el.dataset.err);el.hidden=!c;if(c)el.textContent=c.err?c.label:"À compléter : "+c.label.toLowerCase()});
+  const ph0=photosOf(p);view.querySelectorAll("[data-ph]").forEach(el=>{const u=ph0[+el.dataset.ph];el.classList.toggle("ok",isUrl(u))});
+}
+function paintWarn(p){const w=$("#varWarn");if(!w)return;const errs=p.blocking.filter(c=>c.err&&c.sec==="v");w.innerHTML=errs.map(c=>`<div class="warn" style="margin-bottom:8px">${icon.warn}<span>${esc(c.label)} : vérifiez les valeurs saisies.${c.key==="promo"?"":" Le grès cérame pèse en général 12 à 45 kg/m²."}</span></div>`).join("")}
+function paintLive(p){
+  // Mise à jour sans redessiner le formulaire (le curseur reste en place).
+  $("#fRail").innerHTML=railHTML(p); $("#fNav").innerHTML=navHTML(p); $("#fSteps").innerHTML=stepsHTML(p); $("#fStatus").innerHTML=chip(p.st);
+  $("#fTitle").innerHTML=esc(p.serie||"Nouveau produit")+"<i>.</i>";
+  p.fiches.forEach(f=>{const x=prix(f),a=view.querySelector(`[data-calc="${f.id}:ttc"]`),b=view.querySelector(`[data-calc="${f.id}:ht"]`);if(a)a.textContent=eur(x.boiteTTC);if(b)b.textContent=n(x.boiteHT)?String(x.boiteHT).replace(".",",")+" €":"—"});
+  const t=p.I("seoT")||"",d=p.I("seoD")||"";if($("#cT")){$("#cT").textContent=t.length+" / 60";$("#cT").style.color=t.length>60?"var(--bad)":"";$("#gT").textContent=t||p.serie+" | Carrelage Sélection"}
+  if($("#cD")){$("#cD").textContent=d.length+" / 160";$("#cD").style.color=d.length>160?"var(--bad)":"";$("#gD").textContent=d||"Aucune méta-description : Google choisira un extrait de la page."}
+  paintErrors(p); paintWarn(p);
+}
+function render(){
+  $("#navList").classList.toggle("on",S.view==="list"); $("#navFiche").classList.toggle("on",S.view==="fiche");
+  if(S.view==="fiche"){ if(typing()){const p=cur();if(p){paintLive(p);return}} renderFiche() } else { const f=document.activeElement&&document.activeElement.id==="q"; renderList(); if(f){const q=$("#q");q.focus();q.setSelectionRange(q.value.length,q.value.length)} }
+}
 
-  function readView(p){
-    const s=status(p);
-    const prix=n(p.prixM2HT)?p.prixM2HT:null;
-    const boiteHT=prixSite(p).boiteHT??null;
-    return `
-      <section class="sec woo">
-        <h3>À saisir dans WooCommerce</h3>
-        <div class="wrow"><div class="k">Poids<small>Champ « Poids (kg) » de la variation</small></div><div class="v">${num(p.kg,2)}</div><button class="copy" data-copy="${inNum(p.kg)}" ${n(p.kg)?"":"disabled"}>Copier</button></div>
-        <div class="wrow"><div class="k">Prix de la boîte HT<small>Champ « Tarif standard (€) »</small></div><div class="v" id="wPrix">${ht4(boiteHT)}</div><button class="copy" id="cPrix" data-copy="${boiteHT!=null?String(boiteHT).replace(".",","):""}" ${boiteHT!=null?"":"disabled"}>Copier</button></div>
-        <div class="wrow"><div class="k">Surface par boîte<small>Champ « Surface par boîte (m²) »</small></div><div class="v">${num(p.m2,2)}</div><button class="copy" data-copy="${inNum(p.m2)}" ${n(p.m2)?"":"disabled"}>Copier</button></div>
-      </section>
-      <section class="sec">
-        <h3>Votre prix</h3>
-        <div class="field">
-          <label for="prix">Prix de vente au m² HT</label>
-          <div class="inwrap"><input id="prix" inputmode="decimal" placeholder="0,00" value="${prix!=null?num(prix,2).replace(/\s/g,""):""}"><span>€ HT / m²</span></div>
-          <div class="saved" id="saved">${SHARED?"Enregistré automatiquement et partagé avec l'équipe.":"Enregistré automatiquement sur cet ordinateur."}</div>
-        </div>
-        <dl class="calc" id="calc"></dl>
-      </section>
-      ${p.wooId?`<section class="sec"><div class="toggle ro"><span><strong>Statut sur le site : ${p.enLigne?"publié":esc(status(p).t.replace(" sur le site","").toLowerCase())}</strong><br><span style="font-size:13px;color:var(--muted)">Mis à jour automatiquement depuis WooCommerce</span></span>${pill(status(p))}</div></section>`:`<section class="sec">
-        <button class="toggle" id="live" role="switch" aria-checked="${!!p.enLigne}">
-          <span><strong>Produit en ligne sur le site</strong><br><span style="font-size:13px;color:var(--muted)">À activer une fois la fiche publiée</span></span>
-          <span class="sw" aria-hidden="true"></span>
-        </button>
-      </section>`}
-      ${wooView(p)}
-      ${p.majPar?`<div class="who">Dernière modification : ${esc(p.majPar)}, le ${fdate(p.majLe)}</div>`:""}
-      ${p.note?`<div class="note ${s.k==="miss"?"bad":""}">${esc(p.note)}</div>`:""}
-      <section class="sec">
-        <h3>Coloris disponibles</h3>
-        ${(p.coloris&&p.coloris.length)?`<div class="colors">${p.coloris.map(c=>`<span>${esc(c)}</span>`).join("")}</div>`:`<p style="margin:0;color:var(--muted)">Non renseigné.</p>`}
-      </section>
-      <section class="sec">
-        <h3>Fiche technique</h3>
-        <div class="tbl">
-          <div>Pièces par boîte</div><div>${n(p.pieces)?p.pieces:"—"}</div>
-          <div>Épaisseur</div><div>${n(p.epaisseur)?num(p.epaisseur,1)+" mm":"—"}</div>
-          <div>Finition</div><div>${esc(p.finition||"—")}</div>
-          <div>Usage</div><div>${esc(p.usage||"—")}</div>
-          <div>Antidérapant</div><div>${esc(p.glissance||"—")}</div>
-          <div>Poids au m²</div><div>${n(p.kg)&&n(p.m2)?num(p.kg/p.m2,1)+" kg":"—"}</div>
-        </div>
-      </section>
-      ${p.source?`<section class="sec src"><h3>Source</h3><a href="${esc(p.source)}" target="_blank" rel="noopener">Fiche du fabricant ↗</a></section>`:""}
-      <div class="actions"><button class="btn" id="doEdit">Modifier la fiche</button><button class="btn ghost" id="doDup">Dupliquer</button></div>`;
+/* ---------- Interactions ---------- */
+function open(key){S.key=key;S.view="fiche";S.sec="g";S.woo.msg="";ls.set("cs-last",key);S.last=key;render();window.scrollTo({top:0})}
+view.addEventListener("input",e=>{
+  const t=e.target, p=cur();
+  if(t.id==="q"){S.q=t.value;renderList();const q=$("#q");q.focus();q.setSelectionRange(q.value.length,q.value.length);return}
+  if(!p)return;
+  if(t.dataset.s){const k=t.dataset.s, v=t.value;
+    if(k==="serie"||k==="marque"){p.fiches.forEach(f=>{f[k]=v;track(f)});S.key=kOf(p.fiches[0]);ls.set("cs-last",S.key);afterEdit(cur(),true);return}
+    if(k==="coloris"){setSerie(p,k,v.split(",").map(s=>s.trim()).filter(Boolean),true);return}
+    if(k==="epaisseur"){const x=toNum(v);setSerie(p,k,Number.isNaN(x)?null:x,true);return}
+    setSerie(p,k,v,true);return}
+  if(t.dataset.v){const [id,k]=t.dataset.v.split(":"),f=p.fiches.find(x=>x.id===id);if(!f)return;
+    if(k==="format"||k==="finition"){setFiche(p,f,k,t.value,true);return}
+    const x=toNum(t.value);if(Number.isNaN(x)){t.classList.add("bad");return}
+    if(k==="prix"){setFiche(p,f,"prixM2HT",x==null?null:+(x/1.2).toFixed(4),true);return}
+    setFiche(p,f,k,x,true);return}
+  if(t.dataset.photo!=null){const ph=photosOf(p).slice();const i=+t.dataset.photo;while(ph.length<=i)ph.push("");ph[i]=t.value.trim();setSerie(p,"photos",ph.join("\n").replace(/\n+$/,""),true);
+    const box=view.querySelector(`[data-ph="${i}"]`);if(box)box.innerHTML=isUrl(ph[i])?`<img src="${esc(ph[i])}" alt="">`:(i?"Galerie "+i:"Image principale");return}
+});
+view.addEventListener("change",e=>{if(e.target.id==="sort"){S.sort=e.target.value;renderList()}});
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-act]"); if(!b)return;
+  const a=b.dataset.act, p=cur();
+  if(b.tagName==="A"||a==="open")e.preventDefault();
+  const menu=$("#menu"); if(a!=="menu"&&!menu.hidden){menu.hidden=true;$("#menuBtn").setAttribute("aria-expanded","false")}
+  switch(a){
+    case "goList": S.view="list";render();break;
+    case "goLast": if(S.last&&products().some(x=>x.key===S.last))open(S.last);else say("Aucune fiche ouverte récemment.");break;
+    case "open": open(b.dataset.k);break;
+    case "st": S.st=b.dataset.v;renderList();break;
+    case "brand": S.brand=b.dataset.v;renderList();break;
+    case "reset": S.st="all";S.brand="all";S.q="";renderList();break;
+    case "sec": S.sec=b.dataset.v;renderFiche();break;
+    case "prevSec": case "nextSec":{const i=SECS.findIndex(s=>s[0]===S.sec);S.sec=SECS[Math.max(0,Math.min(SECS.length-1,i+(a==="nextSec"?1:-1)))][0];renderFiche();window.scrollTo({top:0,behavior:"smooth"});break}
+    case "goKey":{S.sec=b.dataset.sec;renderFiche();const el=view.querySelector(`[data-key="${CSS.escape(b.dataset.key)}"],[data-err="${CSS.escape(b.dataset.key)}"]`);if(el){el.scrollIntoView({block:"center",behavior:"smooth"});if(el.focus)el.focus({preventScroll:true});(el.closest(".fld,td")||el).classList.add("flash")}break}
+    case "pick":{if(!p)break;const k=b.dataset.k,v=b.dataset.v;
+      if(b.dataset.multi==="1"){const curV=p.I(k)||[];setSerie(p,k,curV.includes(v)?curV.filter(x=>x!==v):[...curV,v])}else setSerie(p,k,v);break}
+    case "addVar":{if(!p)break;const base=p.fiches[p.fiches.length-1],nf={id:"p-"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),ordre:Math.max(0,...S.items.map(f=>f.ordre||0))+1,marque:p.marque,serie:p.serie,format:"",finition:base.finition||"",coloris:base.coloris||[],pieces:null,m2:null,kg:null,prixM2HT:null,enLigne:false};
+      SERIE_KEYS.forEach(k=>{const v=p.I(k);if(v!==undefined)nf[k]=JSON.parse(JSON.stringify(v))});if(p.wooId)nf.wooId=p.wooId;
+      S.items.push(nf);track(nf);render();setTimeout(()=>{const el=view.querySelector(`[data-v="${nf.id}:format"]`);if(el)el.focus()},30);break}
+    case "delVar":{if(!p)break;if(p.fiches.length===1){say("Un produit garde au moins un format. Supprimez le produit à la place.");break}
+      const f=p.fiches.find(x=>x.id===b.dataset.id);if(!f||!confirm(`Mettre « ${f.format||"cette variation"} » à la corbeille ?`))break;
+      S.items=S.items.filter(x=>x.id!==f.id);trackDel(f.id);cache();render();say("Variation mise à la corbeille");break}
+    case "delProd":{if(!p||!confirm(`Mettre le produit « ${p.serie} » et ses ${p.fiches.length} format(s) à la corbeille ? Le produit WooCommerce n'est pas supprimé.`))break;
+      p.fiches.forEach(f=>trackDel(f.id));S.items=S.items.filter(x=>!p.fiches.includes(x));cache();S.view="list";render();say("Produit mis à la corbeille");break}
+    case "addPhoto":{if(!p)break;setSerie(p,"photos",photosOf(p).concat([""]).join("\n")+"\n");renderFiche();break}
+    case "validate": if(p){setSerie(p,"etape","validee");say("Fiche validée : prête à envoyer sur le site")}break;
+    case "unvalidate": if(p){p.fiches.forEach(f=>{f.etape=null;track(f)});render()}break;
+    case "publish": if(p)publish(p);break;
+    case "linkOne": if(p)linkSite(p);break;
+    case "link": linkSite(null);break;
+    case "preview": if(p)preview(p);break;
+    case "new": newProduct();break;
+    case "menu":{menu.hidden=!menu.hidden;b.setAttribute("aria-expanded",String(!menu.hidden));break}
+    case "export": exportData();break;
+    case "import": $("#importFile").click();break;
+    case "trash": openTrash();break;
+    case "logout": logout();break;
   }
+});
 
-  // ---------- Publication WooCommerce ----------
-  const SITE="https://carrelageselection.fr";
-  const serieDe=p=>state.items.filter(x=>norm(x.marque)===norm(p.marque)&&norm(x.serie)===norm(p.serie));
-  let woo={id:null,busy:false,msg:""};
-  function wooView(p){
-    if(!SHARED) return "";
-    const fiches=serieDe(p), manque=fiches.filter(f=>!n(f.prixM2HT)||!n(f.m2)||!n(f.kg));
-    const wooId=(fiches.find(f=>f.wooId)||{}).wooId, enLigne=fiches.some(f=>f.enLigne);
-    const sansCat=!fiches.some(f=>(f.categories||[]).length);
-    const msg=woo.id===p.id?woo.msg:"", busy=woo.busy&&woo.id===p.id;
-    let txt,btn;
-    if(wooId){txt=`Relié au produit WooCommerce n° ${esc(wooId)}. Met à jour prix, poids, surface, variations et infos de la série.`;btn=`<button class="btn" id="doWoo" ${manque.length||woo.busy?"disabled":""}>${busy?"Envoi en cours…":"Mettre à jour sur le site"}</button>`}
-    else if(enLigne){txt=`Marqué en ligne mais pas encore relié au site. Le logiciel cherche le produit existant par son nom et le relie, <strong>sans rien créer</strong>.`;btn=`<button class="btn" id="doLink" ${woo.busy?"disabled":""}>${busy?"Recherche…":"Relier au produit du site"}</button>`}
-    else{txt=`Crée le produit <strong>${esc(p.serie)}</strong> en brouillon avec ses ${fiches.length} format${fiches.length>1?"s":""}. S'il existe déjà sur le site (même nom), il est repris au lieu d'être recréé.`;btn=`<button class="btn" id="doWoo" ${manque.length||woo.busy?"disabled":""}>${busy?"Envoi en cours…":"Créer sur le site"}</button>`}
-    return `<section class="sec wsite">
-        <h3>Site internet</h3>
-        <p class="wtxt">${txt}</p>
-        ${manque.length?`<div class="note bad">À compléter avant publication : ${manque.map(f=>esc(f.format||"fiche sans format")).join(", ")}.</div>`:""}
-        ${!wooId&&!enLigne&&sansCat?`<div class="note">Catégories non cochées : elles seront déduites de l'« Usage ». Pour les choisir, « Modifier la fiche ».</div>`:""}
-        <div class="actions">${btn}
-          <button class="btn ghost" id="doPrev" ${manque.length?"disabled":""}>Aperçu des textes</button>
-          ${wooId?`<a class="btn ghost" href="${SITE}/wp-admin/post.php?post=${encodeURIComponent(wooId)}&action=edit" target="_blank" rel="noopener">Ouvrir dans WooCommerce ↗</a>`:""}
-        </div>
-        ${msg?`<div class="wres" role="status">${msg}</div>`:""}
-      </section>`;
-  }
-  async function appelWoo(body){
-    if(Object.keys(pending).length) await flush();
-    const r=await fetch("/api/woocommerce",{method:"POST",headers:{"x-team-code":code(),"Content-Type":"application/json"},body:JSON.stringify({...body,par:nom()})});
-    let d; try{d=await r.json()}catch(_){d={ok:false,detail:"Réponse illisible du serveur (délai dépassé ?). Réessayez."}}
-    if(!d.ok) throw new Error(d.detail||d.error||"Erreur");
-    return d;
-  }
-  async function apercu(p){
-    say("Préparation de l'aperçu…");
-    try{
-      const d=await appelWoo({action:"apercu",id:p.id});
-      const ph=d.photos.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px">${d.photos.map((u,i)=>`<img src="${esc(u)}" style="height:${i?90:180}px;border-radius:6px;object-fit:cover">`).join("")}</div>`:"<p style='color:#a00'>Aucune photo.</p>";
-      const doc=`<!doctype html><meta charset=utf-8><body style="font-family:Georgia,serif;max-width:900px;margin:24px auto;padding:0 20px;color:#111">${ph}<p style="font:600 12px system-ui;letter-spacing:.1em;color:#888">DESCRIPTION COURTE</p>${d.courte}<hr style="margin:28px 0"><p style="font:600 12px system-ui;letter-spacing:.1em;color:#888">DESCRIPTION</p>${d.description}</body>`;
-      let m=document.getElementById("prevBox");
-      if(!m){m=document.createElement("div");m.id="prevBox";m.className="prev";m.innerHTML=`<div class="prevIn"><div class="prevTop"><strong>Aperçu (photos et textes envoyés au site)</strong><button class="btn ghost" id="prevClose">Fermer</button></div><iframe title="Aperçu"></iframe></div>`;document.body.appendChild(m);m.addEventListener("click",e=>{if(e.target===m||e.target.id==="prevClose")m.remove()})}
-      m.querySelector("iframe").srcdoc=doc;
-    }catch(e){say(e.message)}
-  }
-  async function relierWoo(p){
-    if(woo.busy) return;
-    woo={id:p?p.id:null,busy:true,msg:""}; if(p)renderPanel(); else say("Recherche des produits du site…");
-    try{
-      const d=await appelWoo({action:"relier",id:p?p.id:null});
-      const li=[`<strong>${d.lies.length} série${d.lies.length>1?"s":""} reliée${d.lies.length>1?"s":""}</strong>`+(d.lies.length?" : "+d.lies.map(esc).join(", "):"")+"."];
-      if(d.doublons.length) li.push(`<span class="redtxt">Doublons sur le site (même nom) : ${d.doublons.map(esc).join(", ")}. Mettez les produits en trop à la corbeille, puis relancez.</span>`);
-      if(d.absents.length&&p) li.push(`<span class="redtxt">Aucun produit « ${esc(p.serie)} » trouvé sur le site.</span>`);
-      woo.msg=li.join("<br>"); await pull(true);
-      if(!p) say(`${d.lies.length} série${d.lies.length>1?"s":""} reliée${d.lies.length>1?"s":""}${d.doublons.length?` · ${d.doublons.length} doublon${d.doublons.length>1?"s":""} à régler`:""}`);
-    }catch(e){ woo.msg=`<span class="redtxt">${esc(e.message)}</span>`; if(!p) say(e.message) }
-    woo.busy=false; if(p)renderPanel();
-  }
-  async function publierWoo(p){
-    if(woo.busy) return;
-    woo={id:p.id,busy:true,msg:""}; renderPanel();
-    try{
-      const d=await appelWoo({id:p.id});
-      const titre=d.cree?"Produit créé en brouillon":d.reprise?"Produit existant repris en produit variable":"Produit mis à jour";
-      const li=[`<strong>${titre}</strong> : ${d.crees} variation${d.crees>1?"s":""} ajoutée${d.crees>1?"s":""}, ${d.majs} mise${d.majs>1?"s":""} à jour.`,
-        ...d.variations.map(v=>`${esc(v.format)}${v.finition?" "+esc(v.finition):""} : ${eur(v.boiteTTC)} TTC la boîte (${eur(v.m2TTC)} / m²)`),
-        ...d.erreurs.map(e=>`<span class="redtxt">Erreur : ${esc(e)}</span>`), ...d.avertir.map(esc)];
-      woo.msg=li.join("<br>"); say(titre);
-      await pull(true);
-    }catch(e){ woo.msg=`<span class="redtxt">${esc(e.message)}</span>` }
-    woo.busy=false; renderPanel();
-  }
+/* ---------- WooCommerce ---------- */
+async function woo(body){ if(Object.keys(pending).length)await flush(); return api({...body,par:nom()},"/api/woocommerce") }
+async function publish(p){
+  if(S.woo.busy)return; S.woo={busy:true,msg:"",key:p.key}; render();
+  try{
+    const d=await woo({id:p.fiches[0].id});
+    const titre=d.cree?"Produit créé en brouillon sur le site":d.reprise?"Produit existant repris en produit variable":"Produit mis à jour sur le site";
+    S.woo.msg=[`<b>${titre}</b> : ${d.crees} variation(s) ajoutée(s), ${d.majs} mise(s) à jour.`,...d.variations.map(v=>`${esc(v.format)}${v.finition?" "+esc(v.finition):""} : ${eur(v.boiteTTC)} TTC la boîte (${eur(v.m2TTC)} / m²)`),...d.erreurs.map(x=>`<span class="redtxt">Erreur : ${esc(x)}</span>`),...d.avertir.map(esc)].join("<br>");
+    say(titre); await pull(true);
+  }catch(e){S.woo.msg=`<span class="redtxt">${esc(e.message)}</span>`}
+  S.woo.busy=false; render();
+}
+async function linkSite(p){
+  if(S.woo.busy)return; S.woo={busy:true,msg:"",key:p?p.key:null}; if(p)render(); else say("Recherche des produits du site…");
+  try{
+    const d=await woo({action:"relier",id:p?p.fiches[0].id:null});
+    const li=[`<b>${d.lies.length} produit(s) relié(s)</b>${d.lies.length?" : "+d.lies.map(esc).join(", "):""}.`];
+    if(d.doublons.length)li.push(`<span class="redtxt">Doublons sur le site : ${d.doublons.map(esc).join(", ")}. Mettez les produits en trop à la corbeille, puis relancez.</span>`);
+    if(p&&d.absents.length)li.push(`<span class="redtxt">Aucun produit « ${esc(p.serie)} » trouvé sur le site.</span>`);
+    S.woo.msg=li.join("<br>"); await pull(true);
+    if(!p)say(`${d.lies.length} produit(s) relié(s)${d.doublons.length?" · "+d.doublons.length+" doublon(s) à régler":""}`);
+  }catch(e){S.woo.msg=`<span class="redtxt">${esc(e.message)}</span>`; if(!p)say(e.message)}
+  S.woo.busy=false; if(p)render();
+}
+async function preview(p){
+  say("Préparation de l'aperçu…");
+  try{const d=await woo({action:"apercu",id:p.fiches[0].id});
+    const ph=d.photos.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px">${d.photos.map((u,i)=>`<img src="${esc(u)}" style="height:${i?90:180}px;border-radius:12px;object-fit:cover">`).join("")}</div>`:"";
+    const doc=`<!doctype html><meta charset=utf-8><body style="font-family:Georgia,serif;max-width:900px;margin:24px auto;padding:0 20px;color:#111">${ph}<p style="font:600 12px system-ui;letter-spacing:.1em;color:#888">DESCRIPTION COURTE</p>${d.courte}<hr style="margin:28px 0"><p style="font:600 12px system-ui;letter-spacing:.1em;color:#888">DESCRIPTION</p>${d.description}</body>`;
+    const m=modal(`<div class="mcard wide prev"><div class="mhead"><h2>Aperçu des textes</h2><button class="xbtn" data-close aria-label="Fermer">${icon.x}</button></div><iframe title="Aperçu" sandbox=""></iframe></div>`);
+    m.querySelector("iframe").srcdoc=doc;
+  }catch(e){say(e.message)}
+}
 
-  const FIELDS=[
-    ["marque","Marque","text"],["serie","Série","text"],["format","Format","text","Ex. 60x120 rectifié"],
-    ["coloris","Coloris","text","Séparés par des virgules"],
-    ["pieces","Pièces par boîte","num"],["m2","m² par boîte","num"],["kg","Poids d'une boîte (kg)","num"],["epaisseur","Épaisseur (mm)","num"],
-    ["finition","Finition","text"],["usage","Usage","text"],["glissance","Antidérapant","text"],
-    ["note","Remarque","area"],["source","Lien de la fiche fabricant","text"]
-  ];
-  // Champs WooCommerce. Ceux de la série sont partagés par toutes ses fiches.
-  const CATS=[["sol","Sols"],["mur","Mur"],["ext","Extérieur"]];
-  const permalienAuto=p=>[p.serie,p.marque].filter(Boolean).join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-  function siteFields(p){
-    const cats=p.categories||[];
-    return `<h3 class="wide fsite">Sur le site · cette fiche (variation)</h3>
-      <div class="field"><label for="e-formatSite">Format affiché</label><input id="e-formatSite" value="${esc(p.formatSite||"")}" placeholder="Auto : ${esc(fmtAuto(p.format))}"></div>
-      <div class="field"><label for="e-finitionSite">Finition de la variation</label><input id="e-finitionSite" value="${esc(p.finitionSite||"")}" placeholder="Auto : ${esc(finAuto(p.finition)||"aucune")}"></div>
-      <h3 class="wide fsite">Sur le site · toute la série ${esc(p.serie||"")}</h3>
-      <div class="field wide"><label>Catégories</label><div class="cats">${CATS.map(([k,l])=>`<label><input type="checkbox" name="cat" value="${k}" ${cats.includes(k)?"checked":""}> ${l}</label>`).join("")}</div></div>
-      <div class="field wide"><label for="e-permalien">Permalien</label><input id="e-permalien" value="${esc(p.permalien||"")}" placeholder="${esc(permalienAuto(p))}"></div>
-      <div class="field wide"><label for="e-photos">Photos (un lien par ligne, la première = image principale)</label><textarea id="e-photos" rows="4" placeholder="https://…/photo-ambiance.jpg">${esc(p.photos||"")}</textarea></div>
-      <h3 class="wide fsite">Textes générés automatiquement</h3>
-      <div class="field wide"><label for="e-accroche">Accroche (description courte)</label><input id="e-accroche" value="${esc(p.accroche||"")}" placeholder="Grès cérame mat effet béton, sol et mur en intérieur. 2 coloris : Ivory et Ash."></div>
-      <div class="field wide"><label for="e-typeEffet">Sur-titre</label><input id="e-typeEffet" value="${esc(p.typeEffet||"")}" placeholder="Grès cérame · Effet béton"></div>
-      <div class="field wide"><label for="e-titre">Titre</label><input id="e-titre" value="${esc(p.titre||"")}" placeholder="${esc(p.serie||"Unik")}, le béton en version douce"></div>
-      <div class="field wide"><label for="e-intro">Introduction</label><textarea id="e-intro" rows="3">${esc(p.intro||"")}</textarea></div>
-      <div class="field wide"><label for="e-teintes">Teintes : Nom | #code couleur ou lien image | libellé (une par ligne)</label><textarea id="e-teintes" rows="4" placeholder="${esc(teintesModele(p))}">${esc(p.teintes||"")}</textarea></div>
-      <details class="wide perso"><summary>Remplacer par un texte personnalisé (facultatif)</summary>
-        <div class="field"><label for="e-descCourte">Description courte (HTML)</label><textarea id="e-descCourte" rows="3">${esc(p.descCourte||"")}</textarea></div>
-        <div class="field"><label for="e-description">Description (HTML)</label><textarea id="e-description" rows="5">${esc(p.description||"")}</textarea></div>
-      </details>`;
+/* ---------- Nouvelle fiche (anti-doublon) ---------- */
+function newProduct(){
+  const m=modal(`<form class="mcard"><h2>Nouvelle fiche</h2><p>Le nom de la collection et sa marque. Le reste se remplit ensuite, section par section.</p>
+    <label class="fld">Nom du produit<input class="in" id="nNom" placeholder="Ex. Palazzo" required></label>
+    <label class="fld">Marque<input class="in" id="nMarque" list="nBrands" placeholder="Ex. Tau Cerámica" required></label>
+    <datalist id="nBrands">${[...new Set(S.items.map(f=>f.marque).filter(Boolean))].map(b=>`<option value="${esc(b)}">`).join("")}</datalist>
+    <div class="err" id="nErr"></div><button class="cta" type="submit" style="justify-content:center">Créer la fiche</button><button class="btn2" type="button" data-close style="justify-content:center">Annuler</button></form>`);
+  m.querySelector("#nNom").focus();
+  m.querySelector("form").addEventListener("submit",ev=>{ev.preventDefault();
+    const s=m.querySelector("#nNom").value.trim(), mq=m.querySelector("#nMarque").value.trim();
+    if(!s||!mq){m.querySelector("#nErr").textContent="Indiquez le nom et la marque.";return}
+    const dup=products().find(p=>norm(p.serie)===norm(s));
+    if(dup){m.remove();open(dup.key);say(`« ${dup.serie} » existe déjà (${dup.marque}) : fiche ouverte pour éviter un doublon.`);return}
+    const f={id:"p-"+Date.now().toString(36),ordre:Math.max(0,...S.items.map(x=>x.ordre||0))+1,marque:mq,serie:s,format:"",coloris:[],pieces:null,m2:null,kg:null,prixM2HT:null,enLigne:false,ship:"palette",stock:"instock"};
+    S.items.push(f);track(f);m.remove();open(kOf(f));});
+}
+
+/* ---------- Modales, toast, sauvegarde, corbeille, connexion ---------- */
+function modal(html){const m=document.createElement("div");m.className="modal";m.innerHTML=html;document.body.appendChild(m);
+  m.addEventListener("click",e=>{if(e.target===m||e.target.closest("[data-close]"))m.remove()});
+  m.addEventListener("keydown",e=>{if(e.key==="Escape")m.remove()});return m}
+let tt; function say(t){const el=$("#toast");el.textContent=t;el.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("on"),2600)}
+function exportData(){const blob=new Blob([JSON.stringify(S.items,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`catalogue-carrelage-selection-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);say("Sauvegarde téléchargée")}
+$("#importFile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d)||!d.every(x=>x&&x.id))throw 0;const map=new Map(S.items.map(p=>[p.id,p]));let add=0,upd=0;d.forEach(x=>{map.has(x.id)?upd++:add++;map.set(x.id,x);track(x)});S.items=[...map.values()].sort(byOrder);cache();render();say(`${add} fiche(s) ajoutée(s), ${upd} mise(s) à jour`)}catch(_){say("Fichier non reconnu. Choisissez une sauvegarde .json de ce catalogue.")}e.target.value=""};r.readAsText(f)});
+function openTrash(){
+  const t=[...S.trash].sort((a,b)=>String(b.supprimeLe).localeCompare(String(a.supprimeLe)));
+  const m=modal(`<div class="mcard wide"><div class="mhead"><h2>Corbeille</h2><button class="xbtn" data-close aria-label="Fermer">${icon.x}</button></div><p>Les fiches supprimées restent ici et peuvent être restaurées.</p>
+    <div>${t.length?t.map(p=>`<div class="trow"><div><b>${esc(p.marque||"")} ${esc(p.serie||"Sans nom")}</b><span>${esc(p.format||"")} · supprimée${p.supprimePar?" par "+esc(p.supprimePar):""} le ${esc(fdate(p.supprimeLe))}</span></div><button class="btn2" data-restore="${esc(p.id)}">Restaurer</button></div>`).join(""):`<p>La corbeille est vide.</p>`}</div></div>`);
+  m.addEventListener("click",async e=>{const b=e.target.closest("[data-restore]");if(!b)return;b.disabled=true;b.textContent="…";
+    try{await api({ops:[{op:"restore",id:b.dataset.restore,par:nom()}]});await pull(true);m.remove();say("Fiche restaurée")}catch(_){b.disabled=false;b.textContent="Restaurer";say("Restauration impossible, réessayez.")}});
+}
+async function logout(){
+  if(Object.keys(pending).length)await flush();
+  const nb=Object.keys(pending).length; if(nb){say(`${nb} modification(s) pas encore envoyée(s). Vérifiez la connexion, puis réessayez.`);return}
+  if(!confirm("Se déconnecter de ce catalogue sur cet ordinateur ?"))return;
+  [CKEY,NKEY,KEY,PKEY].forEach(k=>ls.del(k)); S.items=[]; S.trash=[]; S.view="list"; render(); setSync("code"); askCode(false);
+}
+function askCode(wrong){
+  let m=document.getElementById("codeBox");
+  if(!m){m=document.createElement("div");m.className="modal";m.id="codeBox";
+    m.innerHTML=`<form class="mcard"><img src="/logo-cs.png" alt="" style="width:56px;height:56px"><h2>Catalogue produits</h2><p>Entrez votre prénom et le code d'accès de l'équipe. Demandé une seule fois sur cet ordinateur.</p>
+      <label class="fld">Prénom<input class="in" id="nomIn" autocomplete="given-name" value="${esc(nom())}"></label>
+      <label class="fld">Code d'accès<span class="pw"><input class="in" id="codeIn" type="password" autocomplete="current-password"><button type="button" class="eye" id="eye" aria-label="Afficher le code" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+      <div class="err" id="codeErr"></div><button class="cta" type="submit" style="justify-content:center">Accéder au catalogue</button></form>`;
+    document.body.appendChild(m);
+    m.querySelector("#eye").addEventListener("click",ev=>{const i=m.querySelector("#codeIn"),show=i.type==="password";i.type=show?"text":"password";ev.currentTarget.setAttribute("aria-pressed",String(show))});
+    m.querySelector("form").addEventListener("submit",async e=>{e.preventDefault();const v=m.querySelector("#codeIn").value.trim(),np=m.querySelector("#nomIn").value.trim(),er=m.querySelector("#codeErr");
+      if(!np){er.textContent="Indiquez votre prénom.";return} if(!v){er.textContent="Indiquez le code d'accès.";return}
+      ls.set(NKEY,np);ls.set(CKEY,v);er.textContent="Vérification…";
+      try{await api();m.remove();paintSync();pull(true);flush()}catch(err){er.textContent=err.code==="code"?"Code incorrect.":"Connexion impossible. Réessayez.";if(err.code==="code")ls.del(CKEY)}});
   }
-  const teintesModele=p=>(p.coloris&&p.coloris.length?p.coloris.slice(0,2):["Ivory","Ash"]).map((c,i)=>`${String(c).split("(")[0].trim()} | ${i?"#9E9B95":"#E4DDD0"} | ${i?"Gris cendré":"Blanc cassé"}`).join("\n");
-  // Mêmes règles que le serveur, pour l'aperçu.
-  function fmtAuto(f){const d=[...String(f||"").matchAll(/(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)/gi)];return d.length===1?`${d[0][1].replace(".",",")}x${d[0][2].replace(".",",")} cm`:String(f||"").split("(")[0].trim()}
-  function finAuto(f){const s=String(f||"");const r=[[/pulido|poli/i,"Poli"],[/natural|\bmat\b/i,"Mat"],[/anti-?slip|antid/i,"Antidérapant"],[/satin/i,"Satiné"]].map(([re,v])=>[s.search(re),v]).filter(([i])=>i>=0).sort((a,b)=>a[0]-b[0])[0];if(r)return r[1];const m=s.split(/[,;(]/)[0].trim();return /rectifi|bord|naturel/i.test(m)?"":m}
-  function editView(p){
-    return `<form id="editForm" class="form" novalidate>
-      ${FIELDS.map(([k,l,t,ph])=>{
-        const v=k==="coloris"?(p.coloris||[]).join(", "):t==="num"?inNum(p[k]):(p[k]??"");
-        const wide=t==="area"||["coloris","note","source","serie","marque"].includes(k)?" wide":"";
-        return `<div class="field${wide}"><label for="e-${k}">${l}</label>${t==="area"?`<textarea id="e-${k}" rows="3">${esc(v)}</textarea>`:`<input id="e-${k}" ${t==="num"?'inputmode="decimal"':""} value="${esc(v)}" placeholder="${esc(ph||"")}">`}</div>`}).join("")}
-      ${siteFields(p)}
-      <div class="err wide" id="err" role="alert"></div>
-      <div class="actions wide"><button class="btn" type="submit">Enregistrer</button><button class="btn ghost" type="button" id="cancelEdit">Annuler</button></div>
-      <div class="danger wide">${state.confirmDel?`<span>Supprimer définitivement cette fiche ?</span><button class="btn red" type="button" id="delYes">Oui, supprimer</button><button class="btn ghost" type="button" id="delNo">Non</button>`:`<button class="btn ghost redtxt" type="button" id="del">Supprimer la fiche</button>`}</div>
-    </form>`;
-  }
+  if(wrong){ls.del(CKEY);m.querySelector("#codeErr").textContent="Code incorrect ou modifié. Saisissez le nouveau code."}
+  setTimeout(()=>{const el=m.querySelector(nom()?"#codeIn":"#nomIn");if(el)el.focus()},50);
+}
 
-  function updateCalc(p){
-    const {m2TTC,boiteTTC,boiteHT}=prixSite(p);
-    const c=$("#calc"); if(!c) return;
-    c.innerHTML=`<div><dt>m² TTC</dt><dd>${eur(m2TTC)}</dd></div>
-      <div><dt>Boîte TTC (client)</dt><dd>${eur(boiteTTC)}</dd></div>
-      <div><dt>Boîte HT</dt><dd>${n(boiteHT)?ht4(boiteHT)+" €":"—"}</dd></div>
-      <div><dt>Boîtes par tonne</dt><dd>${n(p.kg)&&p.kg>0?Math.floor(1000/p.kg)+" boîtes":"—"}</dd></div>`;
-    const w=$("#wPrix"),cp=$("#cPrix");
-    if(w&&cp){w.textContent=ht4(boiteHT);cp.dataset.copy=n(boiteHT)?String(boiteHT).replace(".",","):"";cp.disabled=!n(boiteHT)}
-  }
-
-  // Événements
-  statsEl.addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;state.status=b.dataset.s;renderStats();renderGrid()});
-  brandsEl.addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(!b)return;state.brand=b.dataset.b;renderBrands();renderGrid()});
-  $("#q").addEventListener("input",e=>{state.q=e.target.value;renderGrid()});
-  grid.addEventListener("click",e=>{const c=e.target.closest(".card");if(c)openPanel(c.dataset.id)});
-  $("#close").addEventListener("click",closePanel); scrim.addEventListener("click",closePanel);
-  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&state.open)closePanel()});
-
-  const toast=$("#toast"); let tt;
-  function say(t){toast.textContent=t;toast.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove("on"),2000)}
-  function persist(msg){ if(save()){ if(msg) say(msg) } else say("Enregistrement impossible : le navigateur bloque le stockage local.") }
-
-  $("#add").addEventListener("click",()=>{
-    const id="p-"+Date.now().toString(36);
-    state.items.push({id,ordre:state.items.length+1,marque:state.brand!=="Toutes"?state.brand:"",serie:"",format:"",coloris:[],pieces:null,m2:null,kg:null,epaisseur:null,finition:"",usage:"",glissance:"",note:null,source:"",prixM2HT:null,enLigne:false});
-    persist(); track(state.items[state.items.length-1]); state.status="all"; render(); openPanel(id,true);
-  });
-
-  $("#linkAll").addEventListener("click",()=>relierWoo(null));
-  const pb=$("#pBody");
-  pb.addEventListener("click",async e=>{
-    const t=e.target;
-    const c=t.closest(".copy");
-    if(c&&!c.disabled){
-      const v=c.dataset.copy;
-      try{await navigator.clipboard.writeText(v);c.textContent="Copié";c.classList.add("done");say("Copié : "+v);setTimeout(()=>{c.textContent="Copier";c.classList.remove("done")},1400)}
-      catch(_){say("Copie impossible ici. Valeur : "+v)}
-      return;
-    }
-    const p=cur(); if(!p) return;
-    if(t.closest("#live")){p.enLigne=!p.enLigne;persist(p.enLigne?"Marqué en ligne":"Retiré de la liste en ligne");track(p);render();return}
-    if(t.closest("#doWoo")){publierWoo(p);return}
-    if(t.closest("#doLink")){relierWoo(p);return}
-    if(t.closest("#doPrev")){apercu(p);return}
-    if(t.closest("#doEdit")){state.edit=true;state.confirmDel=false;renderPanel();setTimeout(()=>$("#e-serie")&&$("#e-serie").focus(),30);return}
-    if(t.closest("#doDup")){const id="p-"+Date.now().toString(36);const copy=JSON.parse(JSON.stringify(p));copy.id=id;copy.enLigne=false;copy.ordre=state.items.length+1;copy.format=(p.format||"")+" (copie)";state.items.push(copy);persist("Fiche dupliquée");track(copy);render();openPanel(id,true);return}
-    if(t.closest("#cancelEdit")){if(!p.serie&&!p.marque&&!n(p.kg)){state.items=state.items.filter(x=>x.id!==p.id);persist();trackDel(p.id);closePanel();render();return}state.edit=false;renderPanel();return}
-    if(t.closest("#del")){state.confirmDel=true;renderPanel();return}
-    if(t.closest("#delNo")){state.confirmDel=false;renderPanel();return}
-    if(t.closest("#delYes")){state.items=state.items.filter(x=>x.id!==p.id);persist("Fiche supprimée");trackDel(p.id);closePanel();render();return}
-  });
-  pb.addEventListener("submit",e=>{
-    e.preventDefault();
-    const p=cur(); if(!p) return;
-    const next={};
-    for(const [k,l,t] of FIELDS){
-      const el=$("#e-"+k); const v=el.value.trim();
-      if(t==="num"){const x=toNum(v);if(Number.isNaN(x)){$("#err").textContent=`« ${l} » doit être un nombre, par exemple 1,44.`;el.focus();return}next[k]=x}
-      else if(k==="coloris"){next[k]=v?v.split(",").map(s=>s.trim()).filter(Boolean):[]}
-      else next[k]=v||(k==="note"?null:"");
-    }
-    if(!next.serie){$("#err").textContent="Donnez au moins un nom de série.";$("#e-serie").focus();return}
-    next.formatSite=$("#e-formatSite").value.trim(); next.finitionSite=$("#e-finitionSite").value.trim();
-    const serie={categories:[...pb.querySelectorAll('input[name="cat"]:checked')].map(x=>x.value)};
-    ["permalien","photos","accroche","typeEffet","titre","intro","teintes","descCourte","description"].forEach(k=>serie[k]=$("#e-"+k).value.trim());
-    const avant=serieDe(p); Object.assign(p,next);
-    // Les infos de la série sont recopiées sur toutes ses fiches (avant et après un éventuel renommage).
-    new Set([...avant,...serieDe(p)]).forEach(f=>{Object.assign(f,serie);if(f!==p)track(f)});
-    state.edit=false; persist("Fiche enregistrée"); track(p); render();
-  });
-  let saveT;
-  pb.addEventListener("input",e=>{
-    if(e.target.id!=="prix") return;
-    const p=cur(); if(!p) return;
-    const v=toNum(e.target.value);
-    if(Number.isNaN(v)){$("#saved").textContent="Saisissez un nombre, par exemple 32,50.";return}
-    p.prixM2HT=v; updateCalc(p); renderStats(); renderGrid(); $("#pStatus").innerHTML=pill(status(p));
-    clearTimeout(saveT); saveT=setTimeout(()=>{const ok=save();track(p);$("#saved").textContent=!ok?"Enregistrement impossible : stockage local bloqué.":SHARED?"Enregistré et partagé avec l'équipe.":"Enregistré sur cet ordinateur.";},400);
-  });
-
-  // Sauvegarde fichier
-  $("#export").addEventListener("click",()=>{
-    const blob=new Blob([JSON.stringify(state.items,null,2)],{type:"application/json"});
-    const a=document.createElement("a");a.href=URL.createObjectURL(blob);
-    const d=new Date();a.download=`catalogue-carrelage-selection-${d.toISOString().slice(0,10)}.json`;
-    document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);say("Sauvegarde téléchargée");
-  });
-  $("#importBtn").addEventListener("click",()=>$("#importFile").click());
-  $("#importFile").addEventListener("change",e=>{
-    const f=e.target.files[0]; if(!f) return;
-    const r=new FileReader();
-    r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d)||!d.every(x=>x&&x.id))throw 0;
-      if(SHARED){const map=new Map(state.items.map(p=>[p.id,p]));let add=0,upd=0;d.forEach(x=>{map.has(x.id)?upd++:add++;map.set(x.id,x);track(x)});state.items=[...map.values()].sort(byOrder);persist(`${add} fiche${add>1?"s":""} ajoutée${add>1?"s":""}, ${upd} mise${upd>1?"s":""} à jour`)}
-      else{state.items=d;persist(`${d.length} produits importés`)}
-      closePanel();render()}catch(_){say("Fichier non reconnu. Choisissez une sauvegarde .json de ce catalogue.")}e.target.value=""};
-    r.readAsText(f);
-  });
-
-  state.items=load(); render();
-  document.querySelector(".sub").after(syncEl); paintSync();
-  $("#importBtn").after(trashBtn); paintTrash();
-  trashBtn.after(outBtn); outBtn.hidden=!SHARED;
-  if(NEW_URL&&location.hostname.endsWith("github.io")){const b=document.createElement("div");b.className="moved";b.innerHTML=`Cette adresse n'est plus mise à jour. Utilisez le catalogue partagé : <a href="${NEW_URL}">${NEW_URL.replace(/^https?:\/\//,"")}</a>`;document.body.prepend(b)}
-  if(SHARED){
-    if(!code())askCode(false); else {pull(true);flush()}
-    setInterval(()=>{if(document.visibilityState==="visible")pull(false)},15000);
-    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pull(false)});
-    window.addEventListener("online",()=>{flush();pull(false)});
-    // Fermeture du panneau : on récupère les changements des autres.
-    $("#close").addEventListener("click",()=>setTimeout(()=>pull(false),50));
-  }
-  try{localStorage.setItem(KEY+"-t","1");localStorage.removeItem(KEY+"-t")}catch(_){say("Stockage local bloqué : vos modifications ne seront pas gardées.")}
+/* ---------- Démarrage ---------- */
+render(); paintSync();
+if(SHARED){
+  if(!code())askCode(false); else {pull(true);flush()}
+  setInterval(()=>{if(document.visibilityState==="visible")pull(false)},15000);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pull(false)});
+  window.addEventListener("online",()=>{flush();pull(false)});
+}
 })();
-
 </script>
 </body>
 </html>

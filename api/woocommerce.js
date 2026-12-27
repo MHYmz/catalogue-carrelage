@@ -379,7 +379,7 @@ module.exports = async (req, res) => {
       const pivotR = body.id ? all.find(p => p.id === body.id) : null;
       const r = await relier(all, pivotR);
       const now = new Date().toISOString();
-      const cmds = r.maj.map(f => ['HSET', H, f.id, JSON.stringify({ ...f, majPar: 'WooCommerce', majLe: now })]);
+      const cmds = r.maj.map(f => ['HSET', H, f.id, JSON.stringify({ ...f, majPar: 'Site internet', majLe: now })]);
       if (cmds.length) await redis(cmds);
       return res.json({ ok: true, lies: r.lies, doublons: r.doublons, absents: r.absents });
     }
@@ -414,7 +414,7 @@ module.exports = async (req, res) => {
     for (const v of out.variations) {
       const f = fiches.find(x => x.id === v.fiche);
       if (Object.keys(out.photosIds).length) f.photosIds = out.photosIds;
-      Object.assign(f, { wooId: out.produit.id, wooVarId: v.id || f.wooVarId || null, wooStatut: out.produit.statut, enLigne: out.produit.statut === 'publish', majPar: 'WooCommerce', majLe: now });
+      Object.assign(f, { wooId: out.produit.id, wooVarId: v.id || f.wooVarId || null, wooStatut: out.produit.statut, enLigne: out.produit.statut === 'publish', majPar: 'Site internet', majLe: now });
       cmds.push(['HSET', H, f.id, JSON.stringify(f)]);
     }
     cmds.push(['LPUSH', LOG, JSON.stringify({ t: now, op: 'woocommerce', id: pivot.id, par: body.par || '' })], ['LTRIM', LOG, 0, 1999]);

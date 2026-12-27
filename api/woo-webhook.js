@@ -53,7 +53,7 @@ async function traiter(p, topic) {
     if (supprime) Object.assign(f, { wooId: null, wooVarId: null, wooStatut: null, enLigne: false });
     else Object.assign(f, { wooId: p.id, wooStatut: p.status, enLigne: p.status === 'publish' });
     if (JSON.stringify([f.wooId, f.enLigne, f.wooStatut]) === avant) continue;
-    Object.assign(f, { majPar: 'WooCommerce (auto)', majLe: now });
+    Object.assign(f, { majPar: 'Site internet (auto)', majLe: now });
     cmds.push(['HSET', H, f.id, JSON.stringify(f)]);
   }
   if (cmds.length) {

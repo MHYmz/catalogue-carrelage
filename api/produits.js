@@ -39,6 +39,9 @@ module.exports = async (req, res) => {
             const p = JSON.parse(v); p.supprimeLe = new Date().toISOString(); p.supprimePar = op.par || '';
             cmds.push(['HSET', T, String(op.id), JSON.stringify(p)], ['HDEL', H, String(op.id)]);
           }
+        } else if (op.op === 'purge' && op.id) {
+          // Suppression définitive depuis la corbeille (le site internet n'est pas touché).
+          cmds.push(['HDEL', T, String(op.id)]);
         } else if (op.op === 'restore' && op.id) {
           const [v] = await redis([['HGET', T, String(op.id)]]);
           if (v) {

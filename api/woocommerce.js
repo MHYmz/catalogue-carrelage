@@ -222,7 +222,7 @@ async function publier(fiches, { publierEnLigne, relIds = [] }) {
   const cree = !produit;
   // Ancien brouillon en produit simple (import de départ) : on le reprend en produit variable.
   const reprise = produit && produit.type !== 'variable';
-  if (reprise && produit.status === 'publish') throw Object.assign(new Error(`Le produit « ${produit.name} » est en ligne en produit simple. Passez-le en « Produit variable » dans WooCommerce, puis relancez.`), { status: 409 });
+  if (reprise && produit.status === 'publish') throw Object.assign(new Error(`Le produit « ${produit.name} » est en ligne en produit simple. Passez-le en « Produit variable » dans l'administration du site, puis relancez.`), { status: 409 });
 
   // Champs saisis dans le catalogue v2 : étiquettes, classe d'expédition, produits associés, SEO, stock, promo.
   const extra = {}, seo = [];
@@ -243,7 +243,7 @@ async function publier(fiches, { publierEnLigne, relIds = [] }) {
     try {
       const classes = await tout('products/shipping_classes');
       const c = classes.find(x => norm(x.name).includes(norm(ship)) || norm(x.slug).includes(norm(ship)));
-      if (c) extra.shipping_class = c.slug; else avertir.push(`Classe d'expédition « ${ship} » introuvable sur le site : à créer dans WooCommerce › Réglages › Expédition › Classes.`);
+      if (c) extra.shipping_class = c.slug; else avertir.push(`Classe d'expédition « ${ship} » introuvable sur le site : à créer dans l'administration du site (WooCommerce › Réglages › Expédition › Classes).`);
     } catch (e) { avertir.push(`Classe d'expédition non appliquée (${e.message}).`); }
   }
   if (relIds.length) extra.upsell_ids = relIds;

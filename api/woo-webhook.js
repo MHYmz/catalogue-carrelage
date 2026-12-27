@@ -24,17 +24,22 @@ const signatureOk = (brut, sig) => {
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ ok: false }); }
+  // Ping de WooCommerce à l'enregistrement du crochet : pas d'en-tête de sujet. On répond OK sans rien faire.
+  if (!req.headers['x-wc-webhook-topic']) return res.json({ ok: true, ping: true });
   if (!configured || !SECRET) return res.status(500).json({ ok: false, error: 'config', detail: 'WC_WEBHOOK_SECRET manquant dans Vercel.' });
 
   const brut = await corpsBrut(req);
-  // Ping envoyé par WooCommerce à la création du webhook (non signé) : on répond simplement OK.
-  if (/^webhook_id=\d+$/.test(brut.trim())) return res.json({ ok: true, ping: true });
   if (!signatureOk(brut, req.headers['x-wc-webhook-signature'])) return res.status(401).json({ ok: false, error: 'signature' });
 
   let p; try { p = JSON.parse(brut); } catch (e) { return res.status(400).json({ ok: false, error: 'json' }); }
   const topic = String(req.headers['x-wc-webhook-topic'] || '');
   if (!p || !p.id || p.type === 'variation' || p.parent_id) return res.json({ ok: true, ignore: true });
 
+  try { return res.json(await traiter(p, topic)); }
+  catch (e) { return res.status(500).json({ ok: false, error: 'serveur', detail: String(e.message || e) }); }
+};
+
+async function traiter(p, topic) {
   const [items] = await redis([['HGETALL', H]]);
   const all = pairs(items);
   const supprime = topic === 'product.deleted' || p.status === 'trash';
@@ -55,5 +60,5 @@ module.exports = async (req, res) => {
     cmds.push(['LPUSH', LOG, JSON.stringify({ t: now, op: 'webhook', id: p.id, par: topic + ' ' + (p.status || '') })], ['LTRIM', LOG, 0, 1999]);
     await redis(cmds);
   }
-  return res.json({ ok: true, fiches: cmds.length ? cibles.length : 0 });
-};
+  return { ok: true, fiches: cmds.length ? cibles.length : 0 };
+}

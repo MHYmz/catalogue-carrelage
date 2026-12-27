@@ -37,6 +37,8 @@ a{color:var(--ink)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .pillnav{display:flex;align-items:center;gap:6px;padding:8px;background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.07);margin:0 auto}
 .pillnav .ic{border-radius:999px}
+.pillnav .lb{width:auto;min-width:76px;height:58px;padding:0 12px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:500 12px Inter,system-ui,sans-serif;color:#444;white-space:nowrap}
+.pillnav .lb.on{background:#ededed;color:#111;font-weight:700}
 .cta{height:52px;padding:0 30px;white-space:nowrap;border-radius:999px;background:var(--ink);color:#fff;display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:16px;border:0;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.22)}
 .cta:hover{background:#000}
 .who{display:flex;align-items:center;gap:10px}
@@ -234,7 +236,7 @@ textarea.in{min-height:104px;padding:12px 14px;line-height:1.5;resize:vertical}
     <img src="/logo-cs.png" alt="Carrelage Sélection">
     <button class="ic" data-act="goList" id="navList" aria-label="Catalogue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></button>
     <button class="ic" data-act="goLast" id="navFiche" aria-label="Dernière fiche ouverte"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></button>
-    <button class="ic" data-act="link" aria-label="Relier au site"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></button>
+    <button class="ic" data-act="link" aria-label="Mettre à jour depuis le site" title="Mettre à jour depuis le site"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></button>
     <button class="ic" data-act="guide" id="navGuide" aria-label="Guide d'utilisation" title="Guide"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.6 1.3c0 1.7-2.1 2.2-2.1 3.7M12 17.5v.5"/></svg></button>
     <span class="sp"></span>
     <button class="ic" data-act="trash" aria-label="Corbeille"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
@@ -244,14 +246,14 @@ textarea.in{min-height:104px;padding:12px 14px;line-height:1.5;resize:vertical}
     <div class="top">
       <span id="syncEl" class="syncpill"><span class="dot"></span>Connexion…</span>
       <div class="pillnav">
-        <button class="ic" data-act="goList" aria-label="Catalogue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg></button>
-        <button class="ic" data-act="link" aria-label="Relier au site"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>
+        <button class="ic lb" data-act="goList" id="topHome"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>Accueil</button>
+        <button class="ic lb" data-act="link" title="Récupère le statut des produits depuis le site (c'est déjà automatique, rarement utile)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>Mettre à jour</button>
         <button class="cta" data-act="new"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nouvelle fiche</button>
         <span style="position:relative">
-          <button class="ic" data-act="menu" aria-label="Sauvegarder ou importer" aria-haspopup="true" aria-expanded="false" id="menuBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg></button>
+          <button class="ic lb" data-act="menu" aria-haspopup="true" aria-expanded="false" id="menuBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Exporter</button>
           <div class="menu" id="menu" hidden><button data-act="export">Télécharger une sauvegarde</button><button data-act="import">Importer une sauvegarde</button></div>
         </span>
-        <button class="ic" data-act="trash" aria-label="Corbeille"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+        <button class="ic lb" data-act="trash"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Corbeille</button>
       </div>
       <div class="who"><span class="avatar" id="avatar" title="">?</span></div>
     </div>
@@ -618,7 +620,7 @@ function paintLive(p){
   paintErrors(p); paintWarn(p);
 }
 function render(){
-  $("#navList").classList.toggle("on",S.view==="list"); $("#navFiche").classList.toggle("on",S.view==="fiche"); $("#navGuide").classList.toggle("on",S.view==="guide");
+  $("#navList").classList.toggle("on",S.view==="list"); $("#topHome").classList.toggle("on",S.view==="list"); $("#navFiche").classList.toggle("on",S.view==="fiche"); $("#navGuide").classList.toggle("on",S.view==="guide");
   if(S.view==="guide"){renderGuide();return}
   if(S.view==="fiche"){ if(typing()){const p=cur();if(p){paintLive(p);return}} renderFiche() } else { const f=document.activeElement&&document.activeElement.id==="q"; renderList(); if(f){const q=$("#q");q.focus();q.setSelectionRange(q.value.length,q.value.length)} }
 }

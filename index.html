@@ -58,10 +58,9 @@ h3.t{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em}
 .bar{height:8px;border-radius:999px;background:#d4d4d4;overflow:hidden}.bar i{display:block;height:100%;border-radius:999px;background:var(--ink);transition:width .4s var(--ease)}
 .chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
 .chip b{width:8px;height:8px;border-radius:50%;display:inline-block}
-.st-brouillon{color:#555;background:#efefef}.st-brouillon b{background:#a3a3a3}
 .st-incomplete{color:var(--warn);background:var(--warnbg)}.st-incomplete b{background:#e08a1e}
-.st-attente{color:#2459c8;background:#e7eefc}.st-attente b{background:#3b74e6}
-.st-validee{color:#137a43;background:#e3f4ea}.st-validee b{background:#1f9a57}
+.st-draft{color:#2459c8;background:#e7eefc}.st-draft b{background:#3b74e6}
+.st-prete{color:#137a43;background:#e3f4ea}.st-prete b{background:#1f9a57}
 .st-integree{color:#fff;background:var(--ink)}.st-integree b{background:#fff}
 .seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:6px;background:var(--soft);border-radius:999px}
 .seg button{min-height:40px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--muted2);font-weight:500;font-size:14px;cursor:pointer}
@@ -345,12 +344,13 @@ function mkProd(key,fiches){
   p.majLe=fiches.map(f=>f.majLe||"").sort().pop()||""; p.majPar=(fiches.find(f=>f.majLe===p.majLe)||{}).majPar||"";
   p.checks=checks(p); p.okN=p.checks.filter(c=>c.ok).length; p.pct=Math.round(p.okN/p.checks.length*100);
   p.blocking=p.checks.filter(c=>!c.ok); p.complete=!p.blocking.length;
-  p.st=p.wooId||p.enLigne?"integree":(p.complete?(I("etape")==="validee"?"validee":"attente"):(p.pct<20?"brouillon":"incomplete"));
+  p.st=p.enLigne?"integree":p.wooId?"draft":(p.complete?"prete":"incomplete");
   const ps=fiches.map(f=>prix(f).m2TTC).filter(n); p.from=ps.length?Math.min(...ps):null;
   return p;
 }
-const ST={brouillon:"Brouillon",incomplete:"Incomplète",attente:"En attente de vérification",validee:"Validée, prête",integree:"Intégrée au site internet"};
-const ST_DOT={brouillon:"#a3a3a3",incomplete:"#e08a1e",attente:"#3b74e6",validee:"#1f9a57",integree:"#111"};
+const ST={incomplete:"Incomplète",prete:"Prête à envoyer",draft:"Brouillon sur le site",integree:"Intégrée au site internet"};
+const ST_KEYS=["incomplete","prete","draft","integree"];
+const ST_DOT={incomplete:"#e08a1e",prete:"#1f9a57",draft:"#3b74e6",integree:"#111"};
 const cleanCol=list=>{const out=new Map();(list||[]).forEach(c=>String(c).split(";").forEach(x=>{x=x.replace(/^[^:]*:/,"").replace(/\(.*?\)/g,"").split("+")[0].replace(/à confirmer/i,"").trim();if(x&&!out.has(norm(x)))out.set(norm(x),x)}));return[...out.values()]};
 const photosOf=p=>{const v=p.I("photos");return Array.isArray(v)?v:String(v||"").split("\n").map(s=>s.trim()).filter(Boolean)};
 const isUrl=u=>/^https:\/\/\S+$/.test(String(u||"").trim());
@@ -380,8 +380,6 @@ const cur=()=>products().find(p=>p.key===S.key)||null;
 /* ---------- Écriture ---------- */
 let renderT;
 function afterEdit(p,soft){
-  // Une fiche validée modifiée repasse en vérification (sauf si déjà sur le site).
-  if(p&&p.I("etape")==="validee"&&!p.wooId) p.fiches.forEach(f=>{f.etape=null;track(f)});
   if(soft){ clearTimeout(renderT); renderT=setTimeout(()=>{const q=cur();if(q)paintLive(q)},60) } else render();
 }
 function setSerie(p,k,v,soft){ p.fiches.forEach(f=>{f[k]=v;track(f)}); if(k==="etape"){render();return} afterEdit(p,soft) }
@@ -410,10 +408,10 @@ function renderList(){
   <header style="margin-bottom:28px"><h1 class="big">Catalogue<i>.</i></h1><p class="lead">Une fiche complète ici, un produit prêt sur le site. Sans double saisie.</p></header>
   <div class="cols">
     <aside class="side"><section class="card soft">
-      <div><h2 class="t" style="font-size:22px">Avancement</h2><p class="sub">Produits intégrés au site</p></div>
-      <div><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:14px;color:#333">Intégrés</span><b style="font-size:22px">${pctLive} %</b></div>
+      <div><h2 class="t" style="font-size:22px">Avancement</h2><p class="sub">Produits en ligne sur le site</p></div>
+      <div><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:14px;color:#333">En ligne</span><b style="font-size:22px">${pctLive} %</b></div>
       <div class="bar" style="margin-top:10px"><i style="width:${pctLive}%"></i></div><div style="font-size:13px;color:var(--muted2);margin-top:8px">${live} sur ${all.length} produits</div></div>
-      <div role="group" aria-label="Filtrer par statut">${["all","brouillon","incomplete","attente","validee","integree"].map(k=>`<button class="filt" data-act="st" data-v="${k}" aria-pressed="${st===k}"><i style="background:${k==="all"?"#111":ST_DOT[k]}"></i><span>${k==="all"?"Tous les produits":ST[k]}</span><span class="n">${cnt(k)}</span></button>`).join("")}</div>
+      <div role="group" aria-label="Filtrer par statut">${["all",...ST_KEYS].map(k=>`<button class="filt" data-act="st" data-v="${k}" aria-pressed="${st===k}"><i style="background:${k==="all"?"#111":ST_DOT[k]}"></i><span>${k==="all"?"Tous les produits":ST[k]}</span><span class="n">${cnt(k)}</span></button>`).join("")}</div>
       <div class="tip">${icon.sync}<span>Relié au site internet. Un produit publié ou passé en brouillon sur le site change de statut ici automatiquement.</span></div>
     </section></aside>
     <section class="list">
@@ -431,9 +429,9 @@ function renderList(){
       <div class="tablewrap">${list.length?`<div class="scroll"><table class="t"><thead><tr><th scope="col" style="width:31%">Produit</th><th scope="col" style="width:20%">Complétion</th><th scope="col" style="width:13%">Dès TTC / m²</th><th scope="col" style="width:22%">Statut</th><th scope="col" style="width:14%">Modifié</th></tr></thead><tbody>
       ${list.map(p=>{const miss=p.blocking.slice(0,3).map(c=>c.label.replace(/^.*? : /,"")).join(", ");
         return `<tr data-act="open" data-k="${esc(p.key)}"><th scope="row"><div class="prod"><span class="badge st-${p.st}">${esc((p.serie||"?").slice(0,2).toUpperCase())}</span><span><a href="#" data-act="open" data-k="${esc(p.key)}">${esc(p.serie||"Sans nom")}</a><small>${esc(p.marque||"Marque ?")} · ${p.fiches.length} format${p.fiches.length>1?"s":""}</small></span></div></th>
-        <td><div class="mini"><div class="bar"><i style="width:${p.pct}%;background:${p.pct===100?"#111":p.pct>=50?"#e08a1e":"#a3a3a3"}"></i></div><span>${p.pct} %</span></div>${p.st!=="integree"&&miss?`<div class="miss">Manque : ${esc(miss)}${p.blocking.length>3?"…":""}</div>`:""}</td>
+        <td><div class="mini"><div class="bar"><i style="width:${p.pct}%;background:${p.pct===100?"#111":p.pct>=50?"#e08a1e":"#a3a3a3"}"></i></div><span>${p.pct} %</span></div>${!p.wooId&&!p.enLigne&&miss?`<div class="miss">Manque : ${esc(miss)}${p.blocking.length>3?"…":""}</div>`:""}</td>
         <td style="font-weight:600">${eur(p.from)}</td>
-        <td>${chip(p.st)}${p.st==="integree"?`<div style="font-size:12px;color:var(--muted);margin-top:5px">Sur le site : ${p.enLigne?"publié":"brouillon"}</div>`:""}</td>
+        <td>${chip(p.st)}</td>
         <td style="font-size:13px;color:var(--muted)">${esc(fdate(p.majLe))}<div>${esc(p.majPar||"")}</div></td></tr>`}).join("")}
       </tbody></table></div>`:`<div class="empty"><p style="margin:0 0 6px;font-weight:700;font-size:18px">Aucun produit ne correspond</p><p style="margin:0 0 18px;color:var(--muted);font-size:14px">Vérifiez l'orthographe, ou créez la fiche si le produit n'existe pas encore.</p><button class="cta" data-act="new">Nouvelle fiche</button></div>`}</div>
     </section>
@@ -449,12 +447,11 @@ const STEPS=[
   {t:"Créer la fiche",d:"Cliquez sur « Nouvelle fiche » en haut. Indiquez le nom de la collection (ex. Palazzo) et sa marque. Si le produit existe déjà, le catalogue l'ouvre au lieu d'en créer un second.",a:["new","Créer une fiche"]},
   {t:"Remplir les sections",d:"La fiche est découpée en sections, à gauche. Un point orange (!) signale une section à compléter, une coche noire une section terminée. Tout est enregistré automatiquement, il n'y a pas de bouton « Enregistrer ».",a:["incomplete","Voir les fiches à compléter"]},
   {t:"Suivre la liste « À compléter »",d:"À droite, la liste indique ce qui manque. Cliquez sur une ligne : le catalogue vous emmène directement au bon champ. Le pourcentage monte à chaque information ajoutée."},
-  {t:"Valider la fiche",d:"Quand la fiche atteint 100 %, elle passe « En attente de vérification ». Relisez-la, puis cliquez sur « Valider la fiche »."},
-  {t:"Envoyer sur le site internet",d:"Une fois validée, cliquez sur « Envoyer sur le site internet ». Le produit est créé en brouillon : il n'est pas encore visible par les clients. Il est publié après une dernière vérification, et le catalogue passe alors « Intégrée au site internet » tout seul."}
+  {t:"Envoyer sur le site internet",d:"Quand la fiche atteint 100 %, elle passe « Prête à envoyer ». Cliquez sur « Envoyer sur le site internet » : le produit est créé en brouillon sur le site, pas encore visible par les clients (statut « Brouillon sur le site »). Dès qu'il est publié, le catalogue passe « Intégrée au site internet » tout seul."}
 ];
 const FAQ=[
-  ["Que veut dire chaque statut ?","<b>Brouillon</b> : fiche à peine commencée. <b>Incomplète</b> : il manque des informations. <b>En attente de vérification</b> : la fiche est complète, il reste à la relire et la valider. <b>Validée, prête</b> : elle peut être envoyée sur le site. <b>Intégrée au site internet</b> : le produit existe sur le site (en brouillon ou publié)."],
-  ["Pourquoi le bouton « Valider la fiche » est grisé ?","Parce qu'il manque encore des informations obligatoires. Regardez la liste « À compléter » à droite de la fiche et cliquez sur chaque ligne pour aller au champ concerné."],
+  ["Que veut dire chaque statut ?","<b>Incomplète</b> : il manque des informations obligatoires. <b>Prête à envoyer</b> : tout est rempli, la fiche peut partir sur le site. <b>Brouillon sur le site</b> : le produit est créé sur le site mais pas encore visible par les clients. <b>Intégrée au site internet</b> : le produit est publié et visible."],
+  ["Pourquoi le bouton « Envoyer sur le site internet » est grisé ?","Parce qu'il manque encore des informations obligatoires. Regardez la liste « À compléter » à droite de la fiche et cliquez sur chaque ligne pour aller au champ concerné."],
   ["Quel prix dois-je saisir ?","Le <b>prix TTC au m²</b> indiqué dans le catalogue fournisseur (ex. 31,50). Le catalogue calcule tout seul le prix de la boîte, exactement comme sur le site."],
   ["Où trouver les m² par boîte et le poids ?","Sur la fiche technique du fabricant (lien dans la section Général), rubrique « conditionnement » ou « packing ». Le poids est celui d'une boîte, en kilos."],
   ["Le catalogue me dit « poids incohérent », que faire ?","Le poids divisé par la surface donne un chiffre inhabituel pour du carrelage. Vérifiez qu'il s'agit bien du poids d'une boîte (et pas d'une palette) et de la surface d'une boîte."],
@@ -473,7 +470,7 @@ function renderGuide(){
   <header style="margin-bottom:28px"><h1 class="big">Guide<i>.</i></h1><p class="lead">Tout ce qu'il faut savoir pour créer une fiche produit, pas à pas.</p></header>
   <div class="cols">
     <section class="card" style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:18px">
-      <div><h2 class="t">Créer un produit en 5 étapes</h2><p class="sub">Cliquez sur une étape pour l'afficher.</p></div>
+      <div><h2 class="t">Créer un produit en 4 étapes</h2><p class="sub">Cliquez sur une étape pour l'afficher.</p></div>
       <div class="gsteps" role="tablist" aria-label="Étapes">${STEPS.map((x,i)=>`<button role="tab" aria-selected="${i===st}" class="gstep${i===st?" on":""}${i<st?" done":""}" data-act="gStep" data-v="${i}"><em>${i<st?"✓":i+1}</em><span>${esc(x.t)}</span></button>`).join("")}</div>
       <div class="gpanel" role="tabpanel"><div style="font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">Étape ${st+1} sur ${STEPS.length}</div>
         <h3 class="t" style="font-size:24px;margin:6px 0 10px">${esc(STEPS[st].t)}</h3><p style="margin:0;font-size:16px;line-height:1.6">${esc(STEPS[st].d)}</p>
@@ -481,7 +478,7 @@ function renderGuide(){
     </section>
     <aside class="card soft" style="flex:1 1 300px;max-width:380px;display:flex;flex-direction:column;gap:12px">
       <h2 class="t" style="font-size:22px">Les statuts</h2>
-      ${["brouillon","incomplete","attente","validee","integree"].map(k=>`<div style="display:flex;flex-direction:column;gap:6px;padding:10px 0;border-bottom:1px solid #dedede">${chip(k)}<span style="font-size:13px;color:#333">${{brouillon:"Fiche à peine commencée.",incomplete:"Des informations manquent.",attente:"Complète : à relire puis valider.",validee:"Prête à être envoyée sur le site.",integree:"Le produit existe sur le site internet."}[k]}</span></div>`).join("")}
+      ${ST_KEYS.map(k=>`<div style="display:flex;flex-direction:column;gap:6px;padding:10px 0;border-bottom:1px solid #dedede">${chip(k)}<span style="font-size:13px;color:#333">${{incomplete:"Des informations obligatoires manquent.",prete:"Tout est rempli : la fiche peut partir sur le site.",draft:"Créé sur le site, pas encore visible par les clients.",integree:"Publié et visible par les clients."}[k]}</span></div>`).join("")}
     </aside>
   </div>
   <section class="card" style="margin-top:24px;display:flex;flex-direction:column;gap:14px">
@@ -558,23 +555,21 @@ function secHTML(p){
   return "";
 }
 function stepsHTML(p){
-  const order=["brouillon","incomplete","attente","validee","integree"], i=order.indexOf(p.st);
-  return order.map((k,j)=>`<span class="step${j<i?" done":j===i?" on":""}"><em>${j<i?"✓":j+1}</em>${ST[k]}${j<4?"<hr>":""}</span>`).join("");
+  const i=ST_KEYS.indexOf(p.st);
+  return ST_KEYS.map((k,j)=>`<span class="step${j<i?" done":j===i?" on":""}"><em>${j<i?"✓":j+1}</em>${ST[k]}${j<3?"<hr>":""}</span>`).join("");
 }
 function railHTML(p){
   const todo=p.blocking, st=p.st, busy=S.woo.busy&&S.woo.key===p.key, msg=S.woo.key===p.key?S.woo.msg:"";
   let prim="",sec="";
-  if(st==="integree"){
-    prim=p.wooId?`<button class="prim" data-act="publish"${busy?" disabled":""}>${busy?"Envoi en cours…":"Mettre à jour sur le site"}</button><p class="why">Relié au produit n° ${esc(p.wooId)} · ${p.enLigne?"publié":"brouillon sur le site"}. Prix, variations et textes sont mis à jour sans doublon.</p>`
-      :`<button class="prim" data-act="linkOne"${busy?" disabled":""}>${busy?"Recherche…":"Relier au produit du site"}</button><p class="why">Marqué en ligne mais pas encore relié. Rien ne sera créé.</p>`;
-    if(p.wooId) sec=`<a class="sec2" href="${SITE}/wp-admin/post.php?post=${encodeURIComponent(p.wooId)}&action=edit" target="_blank" rel="noopener">Ouvrir dans l'administration du site ↗</a>`;
-  } else if(st==="validee"){
-    prim=`<button class="prim" data-act="publish"${busy?" disabled":""}>${busy?"Envoi en cours…":"Envoyer sur le site internet"}</button><p class="why">Le produit sera créé en brouillon sur le site. S'il existe déjà sous ce nom, il est repris : aucun doublon.</p>`;
-    sec=`<button class="sec2" data-act="unvalidate">Repasser en vérification</button>`;
-  } else if(st==="attente"){
-    prim=`<button class="prim green" data-act="validate">Valider la fiche</button><p class="why">La fiche est complète. Relisez-la, puis validez pour l'envoyer sur le site.</p>`;
+  if(p.wooId){
+    prim=`<button class="prim" data-act="publish"${busy||!p.complete?" disabled":""}>${busy?"Envoi en cours…":"Mettre à jour sur le site"}</button><p class="why">${st==="integree"?"En ligne : visible par les clients.":"En brouillon sur le site : pas encore visible par les clients. Il sera publié après une dernière vérification."} Prix, variations et textes sont mis à jour sans doublon.</p>`;
+    sec=`<a class="sec2" href="${SITE}/wp-admin/post.php?post=${encodeURIComponent(p.wooId)}&action=edit" target="_blank" rel="noopener">Ouvrir dans l'administration du site ↗</a>`;
+  } else if(p.enLigne){
+    prim=`<button class="prim" data-act="linkOne"${busy?" disabled":""}>${busy?"Recherche…":"Relier au produit du site"}</button><p class="why">Marqué en ligne mais pas encore relié. Rien ne sera créé.</p>`;
+  } else if(p.complete){
+    prim=`<button class="prim green" data-act="publish"${busy?" disabled":""}>${busy?"Envoi en cours…":"Envoyer sur le site internet"}</button><p class="why">La fiche est complète. Le produit sera créé en brouillon sur le site, sans doublon possible : s'il existe déjà sous ce nom, il est repris.</p>`;
   } else {
-    prim=`<button class="prim" disabled>Valider la fiche</button><p class="why">Disponible quand ${todo.length>1?"les "+todo.length+" éléments ci-dessous seront réglés":"l'élément ci-dessous sera réglé"}.</p>`;
+    prim=`<button class="prim" disabled>Envoyer sur le site internet</button><p class="why">Disponible quand ${todo.length>1?"les "+todo.length+" éléments ci-dessous seront réglés":"l'élément ci-dessous sera réglé"}.</p>`;
   }
   return `<section class="card soft score"><div class="lbl">Complétion de la fiche</div><div class="pct">${p.pct}<small> %</small></div><div class="bar"><i style="width:${p.pct}%"></i></div>
     <p style="margin:0;font-size:13px;color:var(--muted2)">${p.complete?"Toutes les informations obligatoires sont renseignées.":p.okN+" sur "+p.checks.length+" contrôles validés. Enregistrement automatique."}</p>${prim}${sec}${msg?`<div class="wres" role="status">${msg}</div>`:""}</section>
@@ -683,8 +678,6 @@ document.addEventListener("click",async e=>{
     case "delProd":{if(!p||!confirm(`Mettre le produit « ${p.serie} » et ses ${p.fiches.length} format(s) à la corbeille ? Le produit du site internet n'est pas supprimé.`))break;
       p.fiches.forEach(f=>trackDel(f.id));S.items=S.items.filter(x=>!p.fiches.includes(x));cache();S.view="list";render();say("Produit mis à la corbeille");break}
     case "addPhoto":{if(!p)break;setSerie(p,"photos",photosOf(p).concat([""]).join("\n")+"\n");renderFiche();break}
-    case "validate": if(p){setSerie(p,"etape","validee");say("Fiche validée : prête à envoyer sur le site")}break;
-    case "unvalidate": if(p){p.fiches.forEach(f=>{f.etape=null;track(f)});render()}break;
     case "publish": if(p)publish(p);break;
     case "linkOne": if(p)linkSite(p);break;
     case "link": linkSite(null);break;

@@ -394,7 +394,6 @@ module.exports = async (req, res) => {
       return res.json({ ok: true, ...generer(pivot.serie, lignes, { accroche: I('accroche'), typeEffet: I('typeEffet'), titre: I('titre'), intro: I('intro'), teintes: I('teintes'), categories: I('categories') || categoriesVoulues(fiches), fins: [...new Set(fiches.map(finDe).filter(Boolean))] }), photos: photosDe(fiches) });
     }
     const I = infoSerie(fiches);
-    if (!fiches.some(f => f.wooId || f.enLigne) && I('etape') !== 'validee') return res.status(409).json({ ok: false, error: 'validation', detail: 'Validez la fiche dans le catalogue avant de l\'envoyer sur le site.' });
     const rel = Array.isArray(I('rel')) ? I('rel') : [];
     const relIds = [...new Set(rel.map(nm => (all.find(f => norm(f.serie) === norm(nm) && f.wooId) || {}).wooId).filter(Boolean))];
     const bloquees = fiches.map(f => [f, incomplet(f)]).filter(([, m]) => m.length);

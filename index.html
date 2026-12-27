@@ -101,6 +101,19 @@ table.t tbody tr:hover>*{background:#fafafa}
 .miss{font-size:12px;color:var(--warn);margin-top:4px}
 .empty{padding:48px 24px;text-align:center}
 
+.bwrap{position:relative}
+.bbtn{height:48px;padding:0 16px;display:inline-flex;align-items:center;gap:8px;border-radius:999px;font-weight:600;font-size:14px;cursor:pointer;background:#fff;border:1px solid var(--line);white-space:nowrap}
+.bbtn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.bn{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#fff;color:var(--ink);font-size:12px;font-weight:700;display:grid;place-items:center}
+.bpop{position:absolute;top:56px;right:0;z-index:15;width:320px;max-width:calc(100vw - 32px);background:#fff;border:1px solid var(--line);border-radius:24px;box-shadow:0 18px 50px rgba(0,0,0,.14);padding:14px;display:flex;flex-direction:column;gap:10px}
+.blist{max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+.brow{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 10px;border:0;border-radius:12px;background:none;font-size:14px;cursor:pointer;text-align:left;width:100%}
+.brow[aria-checked="true"]{background:#f4f4f4}
+.bx{width:20px;height:20px;flex:none;border-radius:6px;display:grid;place-items:center;font-size:13px;font-weight:800;border:1.5px solid #c8c8c8}
+.brow[aria-checked="true"] .bx{background:var(--ink);color:#fff;border-color:var(--ink)}
+.bc{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #efefef;padding-top:10px}
+.bchip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 10px 0 14px;border:0;border-radius:999px;background:var(--ink);color:#fff;font-weight:600;font-size:13px;cursor:pointer}
 /* Fiche */
 .fhead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 24px}
 .back{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border-radius:999px;background:#fff;border:1px solid var(--line);font-weight:600;font-size:14px;cursor:pointer}
@@ -256,7 +269,7 @@ const ls={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k
 const CKEY="cs-code",NKEY="cs-nom",PKEY="cs-pending";
 const code=()=>ls.get(CKEY)||"", nom=()=>ls.get(NKEY)||"";
 let pending={}; try{pending=JSON.parse(ls.get(PKEY)||"{}")||{}}catch(_){pending={}}
-const S={items:[],trash:[],view:"list",key:null,sec:"g",q:"",brand:"all",st:"all",sort:"maj",woo:{busy:false,msg:"",key:null},last:ls.get("cs-last")||null};
+const S={items:[],trash:[],view:"list",key:null,sec:"g",q:"",sel:[],bOpen:false,bq:"",st:"all",sort:"maj",woo:{busy:false,msg:"",key:null},last:ls.get("cs-last")||null};
 try{const c=JSON.parse(ls.get(KEY)||"[]");if(Array.isArray(c))S.items=c}catch(_){}
 const sync={state:"busy",busy:false};
 function paintSync(){
@@ -367,15 +380,15 @@ const icon={
 };
 const chip=st=>`<span class="chip st-${st}"><b></b>${ST[st]}</span>`;
 function renderList(){
-  const all=products(), {q,brand,st,sort}=S;
+  const all=products(), {q,st,sort}=S;
   const brands=[...new Set(all.map(p=>p.marque).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
-  if(brand!=="all"&&!brands.includes(brand))S.brand="all";
-  let list=all.filter(p=>(st==="all"||p.st===st)&&(S.brand==="all"||p.marque===S.brand)&&(!q||norm(p.serie+" "+p.marque+" "+p.fiches.map(f=>f.format+" "+(f.coloris||[]).join(" ")).join(" ")).includes(norm(q))));
+  S.sel=S.sel.filter(b=>brands.includes(b)); const sel=S.sel;
+  let list=all.filter(p=>(st==="all"||p.st===st)&&(!sel.length||sel.includes(p.marque))&&(!q||norm(p.serie+" "+p.marque+" "+p.fiches.map(f=>f.format+" "+(f.coloris||[]).join(" ")).join(" ")).includes(norm(q))));
   const by={maj:(a,b)=>String(b.majLe).localeCompare(String(a.majLe)),comp:(a,b)=>a.pct-b.pct,nom:(a,b)=>a.serie.localeCompare(b.serie),prix:(a,b)=>(a.from??1e9)-(b.from??1e9)}[sort];
   list.sort(by);
   const cnt=k=>k==="all"?all.length:all.filter(p=>p.st===k).length;
   const live=cnt("integree"), pctLive=all.length?Math.round(live/all.length*100):0;
-  const parts=[]; if(st!=="all")parts.push(ST[st]); if(S.brand!=="all")parts.push(S.brand); if(q)parts.push("« "+q+" »");
+  const parts=[]; if(st!=="all")parts.push(ST[st]); if(sel.length)parts.push(sel.length===1?sel[0]:sel.length+" marques"); if(q)parts.push("« "+q+" »");
   view.innerHTML=`
   <header style="margin-bottom:28px"><h1 class="big">Catalogue<i>.</i></h1><p class="lead">Une fiche complète ici, un produit prêt sur le site. Sans double saisie.</p></header>
   <div class="cols">
@@ -390,9 +403,13 @@ function renderList(){
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
         <h2 class="t" style="margin-right:auto">Tes produits</h2>
         <label class="search"><span class="sr">Rechercher</span>${icon.search}<input id="q" value="${esc(q)}" placeholder="Série, marque, format, coloris…"></label>
+        <div class="bwrap"><button class="bbtn${sel.length?" on":""}" data-act="bToggle" aria-expanded="${S.bOpen}" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>${sel.length===0?"Toutes les marques":sel.length===1?esc(sel[0]):"Marques"}${sel.length?`<span class="bn">${sel.length}</span>`:""}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        ${S.bOpen?`<div class="bpop" role="dialog" aria-label="Filtrer par marque"><label class="search" style="flex:none"><span class="sr">Rechercher une marque</span>${icon.search}<input id="bq" value="${esc(S.bq)}" placeholder="Rechercher une marque…" style="height:44px;border-radius:14px"></label>
+          <div class="blist" id="blist">${brandRows(all,brands)}</div>
+          <div class="bfoot"><button class="link" data-act="bClear">Tout effacer</button><button class="cta" data-act="bToggle" style="height:44px;padding:0 20px;font-size:14px">Voir ${list.length} produit(s)</button></div></div>`:""}</div>
         <label><span class="sr">Trier par</span><select class="sel" id="sort">${[["maj","Plus récents"],["comp","À compléter d'abord"],["nom","Nom (A à Z)"],["prix","Prix au m²"]].map(([v,l])=>`<option value="${v}"${sort===v?" selected":""}>${l}</option>`).join("")}</select></label>
       </div>
-      <div class="seg" role="group" aria-label="Marque" style="align-self:flex-start">${["all",...brands].map(b=>`<button data-act="brand" data-v="${esc(b)}" aria-pressed="${S.brand===b}">${b==="all"?"Toutes":esc(b)}</button>`).join("")}</div>
+      ${sel.length?`<div class="chips">${sel.map(b=>`<button class="bchip" data-act="bPick" data-v="${esc(b)}" aria-label="Retirer ${esc(b)}">${esc(b)}${icon.x}</button>`).join("")}</div>`:""}
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><p style="margin:0;font-size:14px;color:var(--muted2)"><b style="color:var(--ink)">${list.length}</b> produit(s) · ${parts.length?esc(parts.join(" · ")):"tous statuts, toutes marques"}</p>${parts.length?`<button class="link" data-act="reset">Effacer les filtres</button>`:""}</div>
       <div class="tablewrap">${list.length?`<div class="scroll"><table class="t"><thead><tr><th scope="col" style="width:31%">Produit</th><th scope="col" style="width:20%">Complétion</th><th scope="col" style="width:13%">Dès TTC / m²</th><th scope="col" style="width:22%">Statut</th><th scope="col" style="width:14%">Modifié</th></tr></thead><tbody>
       ${list.map(p=>{const miss=p.blocking.slice(0,3).map(c=>c.label.replace(/^.*? : /,"")).join(", ");
@@ -406,6 +423,10 @@ function renderList(){
   </div>`;
 }
 
+function brandRows(all,brands){
+  const r=brands.filter(b=>!S.bq||norm(b).includes(norm(S.bq)));
+  return r.length?r.map(b=>{const on=S.sel.includes(b),c=all.filter(p=>p.marque===b).length;return `<button role="checkbox" aria-checked="${on}" class="brow" data-act="bPick" data-v="${esc(b)}"><span class="bx">${on?"✓":""}</span><span style="flex:1">${esc(b)}</span><span class="bc">${c}</span></button>`}).join(""):`<p style="margin:8px 10px;font-size:13px;color:var(--muted)">Aucune marque ne correspond.</p>`;
+}
 /* ---------- Rendu : fiche ---------- */
 const SECS=[["g","Général"],["v","Formats et prix"],["m","Photos"],["c","Catégories"],["l","Livraison"],["x","Textes"],["s","SEO"],["a","Produits associés"]];
 const CATS=[["sol","Carrelage sols"],["mur","Carrelage mural"],["ext","Carrelage extérieur"]];
@@ -547,6 +568,7 @@ function open(key){S.key=key;S.view="fiche";S.sec="g";S.woo.msg="";ls.set("cs-la
 view.addEventListener("input",e=>{
   const t=e.target, p=cur();
   if(t.id==="q"){S.q=t.value;renderList();const q=$("#q");q.focus();q.setSelectionRange(q.value.length,q.value.length);return}
+  if(t.id==="bq"){S.bq=t.value;$("#blist").innerHTML=brandRows(products(),[...new Set(products().map(p=>p.marque).filter(Boolean))].sort((a,b)=>a.localeCompare(b)));return}
   if(!p)return;
   if(t.dataset.s){const k=t.dataset.s, v=t.value;
     if(k==="serie"||k==="marque"){p.fiches.forEach(f=>{f[k]=v;track(f)});S.key=kOf(p.fiches[0]);ls.set("cs-last",S.key);afterEdit(cur(),true);return}
@@ -561,8 +583,10 @@ view.addEventListener("input",e=>{
   if(t.dataset.photo!=null){const ph=photosOf(p).slice();const i=+t.dataset.photo;while(ph.length<=i)ph.push("");ph[i]=t.value.trim();setSerie(p,"photos",ph.join("\n").replace(/\n+$/,""),true);
     const box=view.querySelector(`[data-ph="${i}"]`);if(box)box.innerHTML=isUrl(ph[i])?`<img src="${esc(ph[i])}" alt="">`:(i?"Galerie "+i:"Image principale");return}
 });
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.bOpen){S.bOpen=false;renderList();const b=$(".bbtn");if(b)b.focus()}});
 view.addEventListener("change",e=>{if(e.target.id==="sort"){S.sort=e.target.value;renderList()}});
 document.addEventListener("click",async e=>{
+  if(S.bOpen&&!e.target.closest(".bwrap")){S.bOpen=false;if(S.view==="list")renderList()}
   const b=e.target.closest("[data-act]"); if(!b)return;
   const a=b.dataset.act, p=cur();
   if(b.tagName==="A"||a==="open")e.preventDefault();
@@ -572,8 +596,10 @@ document.addEventListener("click",async e=>{
     case "goLast": if(S.last&&products().some(x=>x.key===S.last))open(S.last);else say("Aucune fiche ouverte récemment.");break;
     case "open": open(b.dataset.k);break;
     case "st": S.st=b.dataset.v;renderList();break;
-    case "brand": S.brand=b.dataset.v;renderList();break;
-    case "reset": S.st="all";S.brand="all";S.q="";renderList();break;
+    case "bToggle": S.bOpen=!S.bOpen;S.bq="";renderList();if(S.bOpen){const i=$("#bq");if(i)i.focus()}break;
+    case "bPick":{const v=b.dataset.v;S.sel=S.sel.includes(v)?S.sel.filter(x=>x!==v):[...S.sel,v];renderList();if(S.bOpen){const i=$("#bq");if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}break}
+    case "bClear": S.sel=[];renderList();break;
+    case "reset": S.st="all";S.sel=[];S.q="";renderList();break;
     case "sec": S.sec=b.dataset.v;renderFiche();break;
     case "prevSec": case "nextSec":{const i=SECS.findIndex(s=>s[0]===S.sec);S.sec=SECS[Math.max(0,Math.min(SECS.length-1,i+(a==="nextSec"?1:-1)))][0];renderFiche();window.scrollTo({top:0,behavior:"smooth"});break}
     case "goKey":{S.sec=b.dataset.sec;renderFiche();const el=view.querySelector(`[data-key="${CSS.escape(b.dataset.key)}"],[data-err="${CSS.escape(b.dataset.key)}"]`);if(el){el.scrollIntoView({block:"center",behavior:"smooth"});if(el.focus)el.focus({preventScroll:true});(el.closest(".fld,td")||el).classList.add("flash")}break}

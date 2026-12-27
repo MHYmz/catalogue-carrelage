@@ -294,7 +294,7 @@ function paintSync(){
   const el=$("#syncEl"), nb=Object.keys(pending).length;
   const t={ok:"Synchronisé",busy:"Synchronisation…",off:"Hors connexion",code:"Code d'accès requis",err:"Erreur serveur"}[sync.state]||"";
   el.className="syncpill s-"+sync.state; el.innerHTML=`<span class="dot"></span>${t}${nb?` · ${nb} en attente`:""}`;
-  const a=$("#avatar"); a.textContent=(nom()||"?").slice(0,2).toUpperCase(); a.title=nom();
+  const a=$("#avatar"); const w=(nom()||"?").trim().split(/\s+/).filter(Boolean); a.textContent=(w.length>1?w[0][0]+w[w.length-1][0]:(w[0]||"?").slice(0,2)).toUpperCase(); a.title=nom();
 }
 function setSync(s){sync.state=s;paintSync()}
 async function api(body,url){
